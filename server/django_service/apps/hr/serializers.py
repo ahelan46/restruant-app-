@@ -82,3 +82,25 @@ class NotificationSerializer(serializers.ModelSerializer):
         model = Notification
         fields = '__all__'
 
+
+class PerformanceRecordSerializer(serializers.ModelSerializer):
+    employee_details = EmployeeSerializer(source='employee', read_only=True)
+
+    class Meta:
+        model = PerformanceRecord
+        fields = '__all__'
+
+class IncentiveSerializer(serializers.ModelSerializer):
+    employee_details = EmployeeSerializer(source='employee', read_only=True)
+
+    class Meta:
+        model = Incentive
+        fields = '__all__'
+
+class NotificationSerializer(serializers.ModelSerializer):
+    employee_details = EmployeeSerializer(source='employee', read_only=True)
+
+    class Meta:
+        model = Notification
+        fields = '__all__'
+

@@ -115,3 +115,8 @@ export const getLowStockItems = async () => {
  const response = await httpClient.get("/api/inventory/low-stock/");
  return extractCollection<BackendInventoryItem>(response.data).map(mapInventoryItem);
 };
+
+export const addInventoryItem = async (data: Partial<BackendInventoryItem>) => {
+  const response = await httpClient.post("/api/inventory/items/", data);
+  return mapInventoryItem(response.data);
+};

@@ -111,8 +111,11 @@ function saveSession({ access_token, refresh_token, user }) {
   });
 }
 
-function clearSession() {
+function clearSession(shouldRedirect = true) {
   if (!isBrowser()) return;
+
+  const role = localStorage.getItem(USER_ROLE_KEY);
+
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_ROLE_KEY);
@@ -120,6 +123,21 @@ function clearSession() {
   clearBrowserCookie(ACCESS_COOKIE_NAME);
   clearBrowserCookie(REFRESH_COOKIE_NAME);
   clearBrowserCookie(ROLE_COOKIE_NAME);
+
+  if (shouldRedirect) {
+    const roleUpper = role ? role.toUpperCase() : "";
+    const isStaff = [
+      "ADMIN", "SUPER_ADMIN", "SUPER-ADMIN", "MANAGER", "BRANCH_MANAGER",
+      "CASHIER", "WAITER", "KITCHEN", "KITCHEN_STAFF", "DELIVERY", "EMPLOYEE",
+      "ORGANIZATION_OWNER"
+    ].includes(roleUpper);
+
+    if (isStaff) {
+      window.location.href = "/staff-login";
+    } else {
+      window.location.href = "/login";
+    }
+  }
 }
 
 function extractApiError(error, fallbackMessage) {
@@ -185,8 +203,17 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response) {
+      console.error(
+        `[Axios Error] ${error.config?.method?.toUpperCase()} ${error.config?.url} failed with status ${error.response.status}`,
+        "Response data:", error.response.data
+      );
+    } else {
+      console.error("[Axios Error] Network error or no response:", error.message);
+    }
+
     if (error.response?.status === 401) {
-      clearSession();
+      clearSession(false);
     }
     return Promise.reject(error);
   },
@@ -413,8 +440,7 @@ export const authService = {
     } catch (error) {
       console.error("Logout error:", error);
     } finally {
-      clearSession();
-      window.location.href = "/login";
+      clearSession(true);
     }
   },
 

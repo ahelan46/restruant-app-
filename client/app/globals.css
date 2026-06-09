@@ -137,6 +137,7 @@
 html,
 body {
   min-height: 100%;
+  overscroll-behavior: none;
 }
 
 body {
@@ -159,26 +160,11 @@ body {
 
 /* DS: motion — scrollbar per layout spec */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) var(--color-bg-primary);
+  scrollbar-width: none;
 }
 
 *::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-*::-webkit-scrollbar-track {
-  background: var(--color-bg-primary);
-}
-
-*::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-full);
-  background: var(--color-border);
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border-strong);
+  display: none;
 }
 
 :focus-visible {

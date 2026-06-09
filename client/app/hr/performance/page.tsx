@@ -11,7 +11,8 @@ export default function PerformancePage() {
  fetch(`${API_BASE}/performance/`)
  .then(res => res.json())
  .then(data => {
- setPerformances(data);
+ const performanceList = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
+ setPerformances(performanceList);
  setLoading(false);
  })
  .catch(err => {

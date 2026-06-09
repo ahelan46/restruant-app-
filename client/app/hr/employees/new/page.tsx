@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { httpClient } from '@/app/lib/authService';
 
 export default function AddEmployeeForm() {
  const router = useRouter();
@@ -30,24 +31,15 @@ export default function AddEmployeeForm() {
  setError(null);
  
  try {
- const res = await fetch('http://127.0.0.1:8000/api/hr/employees/', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({
+ await httpClient.post('/api/hr/employees/', {
  ...formData,
  is_active: true
- })
  });
  
- if (res.ok) {
  router.push('/hr/employees');
- } else {
- const errData = await res.json();
- setError(JSON.stringify(errData));
- }
- } catch (err) {
+ } catch (err: any) {
  console.error(err);
- setError("Failed to connect to the server.");
+ setError(err.response?.data?.message || err.response?.data?.detail || "Failed to connect to the server.");
  } finally {
  setLoading(false);
  }

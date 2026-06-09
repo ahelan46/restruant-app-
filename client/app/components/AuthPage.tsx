@@ -27,6 +27,7 @@ interface AuthPageProps {
 const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
   const [mode, setMode] = useState<"login" | "signup">(defaultMode);
   const [currentPath, setCurrentPath] = useState<string>("/login");
+  const [loginRole, setLoginRole] = useState<"admin" | "manager" | "employee">("admin");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -216,7 +217,7 @@ const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
                 <UtensilsCrossed className="h-5 w-5 text-[var(--color-accent)]" strokeWidth={1.5} />
               </div>
               <h1 className="text-[length:var(--text-xl)] font-semibold text-[var(--color-text-primary)]">
-                {isLogin ? "Sign in" : "Create account"}
+                {isLogin ? (loginRole === "admin" ? "Admin Sign in" : loginRole === "manager" ? "Manager Sign in" : "Employee Sign in") : "Create account"}
               </h1>
             </div>
 
@@ -233,6 +234,41 @@ const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
                   onSubmit={handleLoginSubmit}
                   noValidate
                 >
+                  <div className="mb-6 flex overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setLoginRole("admin")}
+                      className={`flex-1 rounded-md py-2 text-sm font-semibold transition ${
+                        loginRole === "admin"
+                          ? "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-sm"
+                          : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      Admin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoginRole("manager")}
+                      className={`flex-1 rounded-md py-2 text-sm font-semibold transition ${
+                        loginRole === "manager"
+                          ? "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-sm"
+                          : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      Manager
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoginRole("employee")}
+                      className={`flex-1 rounded-md py-2 text-sm font-semibold transition ${
+                        loginRole === "employee"
+                          ? "bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] shadow-sm"
+                          : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      Employee
+                    </button>
+                  </div>
                   <div className="space-y-1">
                     <InputField
                       type="email"

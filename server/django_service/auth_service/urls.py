@@ -12,10 +12,12 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("auth/", include("authentication.urls")),
     path("api/restaurant/register", RestaurantRegisterView.as_view()),
+    path("api/restaurants/", include("authentication.restaurant_urls")),
     path("api/kds/", include("apps.kitchen_display_system.urls")),
     path("api/", include("apps.inventory.urls")),
     path("api/hr/", include("apps.hr.urls")),
     path("api/", include("apps.pos.urls")),
+    path("api/menu/", include("apps.menu.urls")),
 ]
 
 if settings.DEBUG:

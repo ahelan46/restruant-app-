@@ -1,29 +1,32 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { httpClient } from '@/app/lib/authService';
 
 export default function PayrollPage() {
  const [payrolls, setPayrolls] = useState([]);
  const [loading, setLoading] = useState(true);
- const API_BASE = 'http://127.0.0.1:8000/api/hr';
+ const API_BASE = '/api/hr';
 
  useEffect(() => {
- fetch(`${API_BASE}/payroll/`)
- .then(res => res.json())
- .then(data => {
- setPayrolls(data);
- setLoading(false);
- })
- .catch(err => {
- console.error("Failed to fetch payroll:", err);
- setLoading(false);
- });
+   httpClient.get(`${API_BASE}/payroll/`)
+   .then(res => {
+     const data = res.data;
+     const payrollsList = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
+     setPayrolls(payrollsList);
+     setLoading(false);
+   })
+   .catch(err => {
+     console.error("Failed to fetch payroll:", err);
+     setLoading(false);
+   });
  }, []);
 
  // Compute summary stats
- const totalPayroll = payrolls.reduce((sum: number, p: any) => sum + parseFloat(p.net_salary), 0);
- const pendingSalary = payrolls.filter((p: any) => p.status === 'Pending').reduce((sum: number, p: any) => sum + parseFloat(p.net_salary), 0);
- const bonusGiven = payrolls.reduce((sum: number, p: any) => sum + parseFloat(p.bonuses), 0);
+ const totalPayroll = payrolls.reduce((sum: number, p: any) => sum + parseFloat(p.net_payable || 0), 0);
+ const pendingSalary = payrolls.filter((p: any) => p.status === 'Pending').reduce((sum: number, p: any) => sum + parseFloat(p.net_payable || 0), 0);
+ const bonusGiven = payrolls.reduce((sum: number, p: any) => sum + parseFloat(p.incentives || 0), 0);
+ const totalDeductions = payrolls.reduce((sum: number, p: any) => sum + parseFloat(p.deductions || 0), 0);
 
  return (
  <div className="space-y-6">
@@ -49,7 +52,7 @@ export default function PayrollPage() {
  </div>
  <div className="bg-white p-6 rounded-xl border border-gray-100">
  <p className="text-sm font-medium text-gray-500">Deductions</p>
- <p className="text-2xl font-semibold text-red-600 mt-2">$0.00</p>
+ <p className="text-2xl font-semibold text-red-600 mt-2">${totalDeductions.toFixed(2)}</p>
  </div>
  </div>
 
@@ -74,8 +77,8 @@ export default function PayrollPage() {
  <div className="font-medium text-gray-900">{rec.employee_details?.first_name} {rec.employee_details?.last_name}</div>
  </td>
  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{rec.month}/{rec.year}</td>
- <td className="px-6 py-4 whitespace-nowrap font-medium">${rec.net_salary}</td>
- <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600">+${rec.bonuses}</td>
+ <td className="px-6 py-4 whitespace-nowrap font-medium">${parseFloat(rec.net_payable || 0).toFixed(2)}</td>
+ <td className="px-6 py-4 whitespace-nowrap text-sm text-green-600">+${parseFloat(rec.incentives || 0).toFixed(2)}</td>
  <td className="px-6 py-4 whitespace-nowrap">
  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
  rec.status === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'

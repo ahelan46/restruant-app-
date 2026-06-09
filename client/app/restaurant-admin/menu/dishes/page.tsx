@@ -1,0 +1,493 @@
+"use client";
+
+import React, { useState } from "react";
+import { 
+  Plus, Edit2, Trash2, Search, X, Image as ImageIcon,
+  Clock, Flame, LayoutGrid, AlertCircle, Filter, List, 
+  MoreVertical, Heart, CheckCircle2
+} from "lucide-react";
+
+import mockDishesData from "../../../lib/dishesData.json";
+import httpClient from "../../../lib/authService";
+
+export default function DishesPage() {
+  const [dishes, setDishes] = useState<any[]>([]);
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchDishes = async () => {
+    try {
+      const response = await httpClient.get("/api/menu/items/");
+      const fetchedDishes = response.data.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        category: item.category_name || "Uncategorized",
+        categoryId: item.category,
+        price: parseFloat(item.base_price),
+        type: item.is_veg ? "Veg" : "Non-Veg",
+        status: item.is_active ? "Available" : "Out of Stock",
+        prepTime: "15 min", // Default mock for now
+        img: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=600&auto=format&fit=crop"
+      }));
+      setDishes(fetchedDishes);
+    } catch (error) {
+      console.error("Error fetching dishes:", error);
+    }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const response = await httpClient.get("/api/menu/categories/");
+      setCategoriesList(response.data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  React.useEffect(() => {
+    setIsLoading(true);
+    Promise.all([fetchDishes(), fetchCategories()]).finally(() => {
+      setIsLoading(false);
+    });
+  }, []);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [editingDishId, setEditingDishId] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  
+  // Form State
+  const [formData, setFormData] = useState({
+    name: "", category: "", price: "", description: "", prepTime: "", gst: "5",
+    foodType: "Veg", spiceLevel: "Medium", department: "Main Kitchen", isAvailable: true,
+    startTime: "00:00", endTime: "23:59"
+  });
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file && (file.type === "image/png" || file.type === "image/jpeg")) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const closeDrawer = () => {
+    setIsDrawerOpen(false);
+    setEditingDishId(null);
+    setImagePreview(null);
+    setFormData({
+      name: "", category: "", price: "", description: "", prepTime: "", gst: "5",
+      foodType: "Veg", spiceLevel: "Medium", department: "Main Kitchen", isAvailable: true,
+      startTime: "00:00", endTime: "23:59"
+    });
+  };
+
+  const handleEdit = (dish: any) => {
+    setEditingDishId(dish.id);
+    setFormData({
+      name: dish.name,
+      category: dish.category,
+      price: dish.price.toString(),
+      description: "",
+      prepTime: dish.prepTime,
+      gst: "5",
+      foodType: dish.type,
+      spiceLevel: "Medium",
+      department: "Main Kitchen",
+      isAvailable: dish.status === "Available",
+      startTime: "00:00",
+      endTime: "23:59"
+    });
+    setImagePreview(dish.img);
+    setIsDrawerOpen(true);
+  };
+
+  const handleDelete = async (id: string | number) => {
+    if (!window.confirm("Are you sure you want to delete this dish?")) return;
+    try {
+      await httpClient.delete(`/api/menu/items/${id}/`);
+      setDishes(dishes.filter(d => d.id !== id));
+    } catch (error) {
+      console.error("Error deleting dish:", error);
+      alert("Failed to delete dish.");
+    }
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Find category ID based on the selected category name
+    const categoryObj = categoriesList.find(c => c.name === formData.category);
+    const categoryId = categoryObj ? categoryObj.id : null;
+
+    const payload = {
+      name: formData.name,
+      category: categoryId,
+      description: formData.description,
+      base_price: parseFloat(formData.price) || 0,
+      is_veg: formData.foodType === "Veg",
+      is_active: formData.isAvailable
+    };
+
+    try {
+      if (editingDishId) {
+        await httpClient.put(`/api/menu/items/${editingDishId}/`, payload);
+      } else {
+        await httpClient.post("/api/menu/items/", payload);
+      }
+      // Refresh dishes list to get updated relationships and UI mapping
+      await fetchDishes();
+      closeDrawer();
+    } catch (error) {
+      console.error("Error saving dish:", error);
+      alert("Failed to save dish. Please check the inputs.");
+    }
+  };
+
+  const getFoodTypeBadge = (type: string) => {
+    if(type === 'Veg') return <span className="flex items-center justify-center w-5 h-5 border-[1.5px] border-green-600 rounded-md bg-white shadow-sm"><span className="w-2.5 h-2.5 rounded-full bg-green-600"></span></span>;
+    if(type === 'Non-Veg') return <span className="flex items-center justify-center w-5 h-5 border-[1.5px] border-red-600 rounded-md bg-white shadow-sm"><span className="w-2.5 h-2.5 rounded-full bg-red-600"></span></span>;
+    if(type === 'Egg') return <span className="flex items-center justify-center w-5 h-5 border-[1.5px] border-yellow-500 rounded-md bg-white shadow-sm"><span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span></span>;
+    return null;
+  };
+
+  const filteredDishes = dishes.filter(d => d.name.toLowerCase().includes(searchQuery.toLowerCase()) || d.category.toLowerCase().includes(searchQuery.toLowerCase()));
+
+  return (
+    <div className="flex flex-col h-full animate-fade-in relative z-0">
+      
+      {/* Decorative Background Blur */}
+      <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-blue-50/50 to-transparent -z-10 pointer-events-none"></div>
+
+      {/* Header & Actions */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
+        <div>
+          <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">Menu Dishes</h1>
+          <p className="text-slate-500 mt-2 font-medium text-lg">Curate and manage your restaurant's culinary offerings.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          
+          {/* View Toggles */}
+          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button 
+              onClick={() => setViewMode('grid')}
+              className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              <LayoutGrid size={18} />
+            </button>
+            <button 
+              onClick={() => setViewMode('list')}
+              className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              <List size={18} />
+            </button>
+          </div>
+
+          <div className="relative group">
+            <Search className="absolute left-3 top-3 text-slate-400 group-focus-within:text-blue-500 transition-colors" size={18} />
+            <input 
+              type="text" 
+              placeholder="Search dishes..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none w-64 text-sm font-medium transition-all shadow-sm" 
+            />
+          </div>
+          <button className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-sm">
+            <Filter size={18} /> Filters
+          </button>
+          <button 
+            onClick={() => setIsDrawerOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5"
+          >
+            <Plus size={18} strokeWidth={3} /> Add Dish
+          </button>
+        </div>
+      </div>
+
+      {/* Grid View */}
+      {viewMode === 'grid' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-8">
+          {filteredDishes.map((dish) => (
+            <div key={dish.id} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col">
+              {/* Image Header */}
+              <div className="relative h-48 overflow-hidden bg-slate-100">
+                <img src={dish.img} alt={dish.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <div className="absolute top-3 left-3 flex gap-2">
+                  <span className="bg-black/40 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/10">
+                    {dish.category}
+                  </span>
+                </div>
+                <div className="absolute top-3 right-3 bg-white p-1.5 rounded-lg shadow-sm">
+                  {getFoodTypeBadge(dish.type)}
+                </div>
+                {dish.status !== 'Available' && (
+                  <div className="absolute inset-0 bg-white/40 backdrop-blur-sm flex items-center justify-center">
+                    <span className="bg-red-500 text-white font-extrabold px-4 py-2 rounded-xl shadow-lg transform -rotate-6">OUT OF STOCK</span>
+                  </div>
+                )}
+              </div>
+              
+              {/* Content */}
+              <div className="p-5 flex flex-col flex-1">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-extrabold text-slate-800 text-lg leading-tight line-clamp-2">{dish.name}</h3>
+                </div>
+                
+                <div className="flex items-center gap-4 text-slate-500 text-sm font-medium mb-4 mt-auto pt-2">
+                  <span className="flex items-center gap-1.5"><Clock size={16} className="text-blue-500"/> {dish.prepTime}</span>
+                  <span className="flex items-center gap-1.5"><Flame size={16} className="text-orange-500"/> {dish.type === 'Veg' ? 'Mild' : 'Spicy'}</span>
+                </div>
+
+                <div className="flex justify-between items-center pt-4 border-t border-slate-100">
+                  <span className="text-2xl font-black text-slate-900 tracking-tight">₹{dish.price}</span>
+                  <div className="flex gap-2">
+                    <button onClick={() => handleEdit(dish)} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><Edit2 size={18}/></button>
+                    <button onClick={() => handleDelete(dish.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 size={18}/></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* List View */}
+      {viewMode === 'list' && (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-slate-50/50 border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wider font-bold">
+                <th className="p-5 w-16 text-center">Type</th>
+                <th className="p-5">Dish Details</th>
+                <th className="p-5">Category</th>
+                <th className="p-5">Price</th>
+                <th className="p-5">Status</th>
+                <th className="p-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredDishes.map((dish) => (
+                <tr key={dish.id} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors group">
+                  <td className="p-5">
+                    <div className="flex justify-center">{getFoodTypeBadge(dish.type)}</div>
+                  </td>
+                  <td className="p-5 flex items-center gap-4">
+                    <img src={dish.img} alt={dish.name} className="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-sm" />
+                    <div>
+                      <div className="font-extrabold text-slate-800 text-base">{dish.name}</div>
+                      <div className="text-xs text-slate-500 font-medium flex items-center gap-1 mt-0.5"><Clock size={12}/> {dish.prepTime} prep</div>
+                    </div>
+                  </td>
+                  <td className="p-5">
+                    <span className="font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-1.5 rounded-lg text-xs">{dish.category}</span>
+                  </td>
+                  <td className="p-5 font-black text-slate-800 text-lg tracking-tight">₹{dish.price}</td>
+                  <td className="p-5">
+                    <span className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${dish.status === 'Available' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'}`}>
+                      {dish.status}
+                    </span>
+                  </td>
+                  <td className="p-5 text-right">
+                    <div className="flex justify-end gap-2">
+                      <button onClick={() => handleEdit(dish)} className="text-slate-400 hover:text-blue-600 hover:bg-blue-50 p-2 rounded-lg transition-colors"><Edit2 size={18}/></button>
+                      <button onClick={() => handleDelete(dish.id)} className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-colors"><Trash2 size={18}/></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Add Dish Drawer */}
+      {isDrawerOpen && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex justify-end">
+          <div className="w-full max-w-2xl bg-white h-full shadow-2xl animate-slide-in-right flex flex-col rounded-l-3xl overflow-hidden">
+            
+            {/* Drawer Header */}
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-white relative z-10 shadow-sm">
+              <div>
+                <h2 className="text-2xl font-extrabold text-slate-900">{editingDishId ? "Edit Dish" : "Add New Dish"}</h2>
+                <p className="text-sm text-slate-500 font-medium mt-1">Fill out the details to add to your menu.</p>
+              </div>
+              <button onClick={closeDrawer} className="p-2 hover:bg-slate-100 rounded-full text-slate-500 transition-colors bg-slate-50 border border-slate-200">
+                <X size={20} strokeWidth={2.5} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar bg-slate-50/50">
+              <form id="dishForm" onSubmit={handleSave} className="space-y-8">
+                
+                {/* Image Upload */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <label 
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center transition-all cursor-pointer group w-full relative overflow-hidden min-h-[200px] ${
+                      isDragging ? 'border-blue-500 bg-blue-50' : 'border-slate-300 text-slate-500 hover:bg-blue-50 hover:border-blue-400'
+                    }`}
+                  >
+                    <input type="file" accept="image/png, image/jpeg" onChange={handleImageChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                    {imagePreview ? (
+                      <img src={imagePreview} alt="Preview" className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                      <>
+                        <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 transition-all duration-300 shadow-sm ${
+                          isDragging ? 'bg-blue-200 scale-110' : 'bg-blue-100/50 group-hover:scale-110 group-hover:bg-blue-100'
+                        }`}>
+                          <ImageIcon size={32} className="text-blue-600" />
+                        </div>
+                        <p className="font-bold text-slate-700 text-lg">
+                          {isDragging ? 'Drop Image Here' : 'Upload or Drag Dish Photo'}
+                        </p>
+                        <p className="text-sm font-medium text-slate-400 mt-1">PNG, JPG up to 5MB</p>
+                      </>
+                    )}
+                  </label>
+                </div>
+
+                {/* Basic Info Section */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                  <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2"><LayoutGrid size={16} className="text-blue-500"/> Core Details</h3>
+                  
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="col-span-2">
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Dish Name *</label>
+                      <input required type="text" placeholder="e.g. Garlic Butter Naan" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all" />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Category *</label>
+                      <select required value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all appearance-none cursor-pointer">
+                        <option value="">Select Category...</option>
+                        {categoriesList.map((cat, i) => (
+                          <option key={i} value={cat.name}>{cat.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Price (₹) *</label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-3 text-slate-500 font-bold">₹</span>
+                        <input required type="number" placeholder="0.00" value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-bold text-slate-900 transition-all" />
+                      </div>
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Description</label>
+                      <textarea rows={3} placeholder="A short, appetizing description..." value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all resize-none"></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Characteristics */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                  <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2"><Flame size={16} className="text-orange-500"/> Attributes & Preparation</h3>
+                  
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-3">Food Type</label>
+                      <div className="flex flex-wrap gap-3">
+                        {['Veg', 'Non-Veg', 'Egg'].map(type => (
+                          <button key={type} type="button" onClick={() => setFormData({...formData, foodType: type})} className={`flex-1 py-2.5 border rounded-xl text-sm font-bold transition-all shadow-sm ${formData.foodType === type ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 bg-white'}`}>
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-3">Spice Level</label>
+                      <div className="flex flex-wrap gap-3">
+                        {['Mild', 'Medium', 'Spicy'].map(type => (
+                          <button key={type} type="button" onClick={() => setFormData({...formData, spiceLevel: type})} className={`flex-1 py-2.5 border rounded-xl text-sm font-bold transition-all shadow-sm ${formData.spiceLevel === type ? 'border-red-500 bg-red-500 text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 bg-white'}`}>
+                            {type}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Preparation Time</label>
+                      <div className="relative">
+                        <Clock className="absolute left-4 top-3.5 text-slate-400" size={16} />
+                        <input type="text" placeholder="e.g. 20 min" value={formData.prepTime} onChange={(e) => setFormData({...formData, prepTime: e.target.value})} className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-2">Kitchen Routing</label>
+                      <select value={formData.department} onChange={(e) => setFormData({...formData, department: e.target.value})} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all cursor-pointer">
+                        <option>Main Kitchen</option>
+                        <option>Bar</option>
+                        <option>Bakery</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Availability Settings */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                  <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2"><CheckCircle2 size={16} className="text-green-500"/> Availability</h3>
+                  
+                  <label className="flex items-center justify-between cursor-pointer bg-slate-50 p-4 rounded-xl border border-slate-200 hover:bg-slate-100 transition-colors">
+                    <div>
+                      <span className="font-extrabold text-slate-800 block">Available for Ordering</span>
+                      <span className="text-sm text-slate-500 font-medium">Turn off to mark as Out of Stock immediately.</span>
+                    </div>
+                    <div className="relative">
+                      <input type="checkbox" className="sr-only peer" checked={formData.isAvailable} onChange={(e) => setFormData({...formData, isAvailable: e.target.checked})} />
+                      <div className="w-12 h-6 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500 shadow-inner"></div>
+                    </div>
+                  </label>
+                </div>
+
+              </form>
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="p-6 border-t border-slate-100 bg-white flex gap-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] relative z-10">
+              <button type="button" onClick={closeDrawer} className="flex-1 py-3.5 px-4 bg-white border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition-colors">
+                Cancel
+              </button>
+              <button type="submit" form="dishForm" className="flex-1 py-3.5 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                {editingDishId ? "Save Changes" : "Publish Dish"}
+              </button>
+            </div>
+            
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

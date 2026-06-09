@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { httpClient } from '@/app/lib/authService';
 
 export default function EmployeeDirectory() {
  const [data, setData] = useState<any>(null);
@@ -11,10 +12,9 @@ export default function EmployeeDirectory() {
  const API_BASE = 'http://127.0.0.1:8000/api/hr';
 
  useEffect(() => {
- fetch(`${API_BASE}/employees/directory_data/`)
- .then(res => res.json())
- .then(json => {
- setData(json);
+ httpClient.get('/api/hr/employees/directory_data/')
+ .then(res => {
+ setData(res.data);
  setLoading(false);
  })
  .catch(err => {

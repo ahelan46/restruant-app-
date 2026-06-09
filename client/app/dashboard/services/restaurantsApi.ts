@@ -62,7 +62,28 @@ export async function fetchRestaurantById(id: string): Promise<Restaurant> {
 
 export async function fetchRestaurantMenu(id: string): Promise<MenuItem[]> {
   const response = await httpClient.get(`/api/restaurants/${id}/menu/`);
-  return response.data;
+  const backendMenu = response.data;
+
+  // Merge with locally added dishes from the admin dashboard for prototyping
+  try {
+    if (typeof window !== "undefined") {
+      const localDishes = JSON.parse(localStorage.getItem("adminDishes") || "[]");
+      const formattedLocal = localDishes.map((d: any) => ({
+        id: `local_${d.id}`,
+        name: d.name,
+        description: d.description || d.name,
+        price: d.price,
+        is_veg: d.type === "Veg",
+        image_url: d.img,
+        category: d.category
+      }));
+      return [...formattedLocal, ...backendMenu];
+    }
+  } catch (e) {
+    console.error("Failed to parse local dishes", e);
+  }
+
+  return backendMenu;
 }
 
 export async function toggleRestaurantFavorite(

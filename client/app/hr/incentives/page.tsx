@@ -11,7 +11,8 @@ export default function IncentivesPage() {
  fetch(`${API_BASE}/incentives/`)
  .then(res => res.json())
  .then(data => {
- setIncentives(data);
+ const incentivesList = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
+ setIncentives(incentivesList);
  setLoading(false);
  })
  .catch(err => {

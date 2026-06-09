@@ -1,88 +1,276 @@
 "use client";
 
-import { Briefcase, Calendar, Home, LayoutGrid, LogOut, Package, PieChart, ShoppingBag, User, Users, X } from "lucide-react";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
+import { 
+  Home, UtensilsCrossed, Users, Package, ChefHat, 
+  UserCircle, IndianRupee, BarChart3, Bell, Settings,
+  ChevronDown, LogOut, Activity
+} from "lucide-react";
+import { authService } from "../../lib/authService";
 
 interface AdminSidebarProps {
- isOpen: boolean;
- onClose: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
- const pathname = usePathname();
+  const [openAccordion, setOpenAccordion] = useState<string | null>("dashboard");
 
- const menuItems = [
- { name: "Dashboard", icon: Home, path: "/restaurant-admin" },
- { name: "Menu", icon: LayoutGrid, path: "/restaurant-admin/menu" },
- { name: "Staff", icon: Users, path: "/restaurant-admin/staff" },
- { name: "Inventory", icon: Package, path: "/restaurant-admin/inventory" },
- { name: "Reports", icon: PieChart, path: "/restaurant-admin/reports" },
- { name: "Order/Table", icon: ShoppingBag, path: "/restaurant-admin/orders" },
- { name: "Reservation", icon: Calendar, path: "/restaurant-admin/reservation" },
- { name: "Franchise", icon: Briefcase, path: "/restaurant-admin/franschise" },
- ];
+  // Only run in browser
+  const toggleAccordion = (id: string) => {
+    setOpenAccordion(openAccordion === id ? null : id);
+  };
 
- return (
- <>
- {/* Mobile Overlay */}
- {isOpen && (
- <div 
- className="fixed inset-0 bg-black/60 z-40 lg:hidden transition-opacity"
- onClick={onClose}
- />
- )}
+  const handleLogout = async () => {
+    if (typeof window !== "undefined") {
+      await authService.logout();
+    }
+  };
 
- {/* Sidebar */}
- <aside className={`fixed top-0 left-0 h-screen w-28 flex flex-col items-center py-6 glass-light border-r border-white/50 z-50 transform transition-transform duration-150 ease-in-out lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
- 
- {/* Mobile Close Button */}
- <button className="lg:hidden absolute top-4 right-4 text-gray-500 hover:text-[var(--color-text-primary)]" onClick={onClose}>
- <X className="h-4 w-4" strokeWidth={1.5} />
- </button>
+  return (
+    <>
+      {/* Mobile overlay */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
 
- {/* Logo */}
- <div className="mb-8 font-semibold gradient-text-light tracking-wider uppercase text-sm">
- COSYPOS
- </div>
+      <aside className={`w-64 bg-gray-900 text-gray-300 flex flex-col h-screen fixed left-0 top-0 z-50 transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+      
+      {/* Brand Header */}
+      <div className="h-16 flex items-center px-6 border-b border-gray-800 bg-gray-950">
+        <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+          <span className="text-blue-500">Pinesphere</span> POS
+        </h1>
+      </div>
 
- {/* Menu Items */}
- <nav className="flex-1 w-full flex flex-col gap-4 items-center overflow-y-auto custom-scrollbar-light">
- {menuItems.map((item) => {
- const isActive = pathname === item.path;
- return (
- <Link 
- key={item.name} 
- href={item.path}
- onClick={() => { if(window.innerWidth < 1024) onClose(); }}
- className={`relative flex flex-col items-center justify-center w-20 py-3 rounded-2xl transition-all duration-200 group ${
- isActive 
- ? "bg-gradient-to-tr from-blue-500 to-cyan-400 text-white " 
- : "text-gray-500 hover:text-blue-600 hover:bg-blue-50/50"
- }`}
- >
- <item.icon size={22} className="mb-2" />
- <span className="text-[10px] font-semibold tracking-wider text-center">{item.name}</span>
- 
- {/* Active Indicator line on the left (Optional for extra styling) */}
- {isActive && (
- <div className="absolute left-[-16px] top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-500 rounded-r-full" />
- )}
- </Link>
- );
- })}
- </nav>
+      {/* Navigation */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-1">
+        
+        {/* Dashboard Home */}
+        <Link 
+          href="/restaurant-admin" 
+          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${openAccordion === 'dashboard' ? 'bg-blue-600 text-white' : 'hover:bg-gray-800 hover:text-white'}`}
+          onClick={() => setOpenAccordion('dashboard')}
+        >
+          <Home size={18} />
+          <span>Dashboard Home</span>
+        </Link>
 
- {/* Logout */}
- <div className="mt-auto pt-6 w-full flex justify-center">
- <Link href="/dashboard" className="flex flex-col items-center justify-center w-20 py-3 text-gray-500 hover:text-red-500 hover:bg-red-50/50 rounded-2xl transition-colors">
- <LogOut className="h-4 w-4 mb-2" strokeWidth={1.5} />
- <span className="text-[10px] font-semibold tracking-wider">Logout</span>
- </Link>
- </div>
- </aside>
- </>
- );
+
+        {/* POS Management */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("pos")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "pos" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <UtensilsCrossed size={18} />
+              <span>POS Management</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "pos" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "pos" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/pos/billing" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Billing</Link>
+              <Link href="/restaurant-admin/pos/orders" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Orders</Link>
+              <Link href="/restaurant-admin/pos/tables" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Tables</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Menu Management */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("menu")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "menu" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <ChefHat size={18} />
+              <span>Menu Management</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "menu" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "menu" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/menu/categories" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Categories</Link>
+              <Link href="/restaurant-admin/menu/dishes" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dishes</Link>
+              <Link href="/restaurant-admin/menu/modifiers" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Modifiers</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Kitchen */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("kitchen")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "kitchen" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <ChefHat size={18} />
+              <span>Kitchen</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "kitchen" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "kitchen" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/kitchen/kds" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">KDS</Link>
+              <Link href="/restaurant-admin/kitchen/kot" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">KOT</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Inventory */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("inventory")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "inventory" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Package size={18} />
+              <span>Inventory</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "inventory" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "inventory" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/inventory/stock" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Stock</Link>
+              <Link href="/restaurant-admin/inventory/vendors" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Vendors</Link>
+              <Link href="/restaurant-admin/inventory/purchases" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Purchases</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Customers */}
+        <Link 
+          href="/restaurant-admin/customers" 
+          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${openAccordion === 'customers' ? 'bg-blue-600 text-white' : 'hover:bg-gray-800 hover:text-white'}`}
+          onClick={() => setOpenAccordion('customers')}
+        >
+          <UserCircle size={18} />
+          <span>Customers</span>
+        </Link>
+
+        {/* Finance */}
+        <Link 
+          href="/restaurant-admin/finance" 
+          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${openAccordion === 'finance' ? 'bg-blue-600 text-white' : 'hover:bg-gray-800 hover:text-white'}`}
+          onClick={() => setOpenAccordion('finance')}
+        >
+          <IndianRupee size={18} />
+          <span>Finance</span>
+        </Link>
+
+        {/* Employees */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("employees")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "employees" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Users size={18} />
+              <span>Employees</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "employees" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "employees" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/employees/staff" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Staff</Link>
+              <Link href="/restaurant-admin/employees/attendance" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Attendance</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Reports */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("reports")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "reports" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <BarChart3 size={18} />
+              <span>Reports</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "reports" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "reports" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/reports/sales" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Sales</Link>
+              <Link href="/restaurant-admin/reports/inventory" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Inventory</Link>
+              <Link href="/restaurant-admin/reports/customers" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Customers</Link>
+            </div>
+          )}
+        </div>
+
+        {/* Notifications & Settings */}
+        <Link 
+          href="/restaurant-admin" 
+          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors mt-4"
+        >
+          <Bell size={18} />
+          <span>Notifications</span>
+        </Link>
+        
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("settings")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "settings" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Settings size={18} />
+              <span>Settings</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "settings" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "settings" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/settings/profile" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Restaurant Profile</Link>
+              <Link href="/restaurant-admin/settings/taxes" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Taxes</Link>
+              <Link href="/restaurant-admin/settings/users" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Users & Roles</Link>
+            </div>
+          )}
+        </div>
+
+      </div>
+
+      {/* Footer / User Profile */}
+      <div className="p-4 border-t border-gray-800 bg-gray-950">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">
+            M
+          </div>
+          <div>
+            <p className="text-sm font-bold text-white">Manager</p>
+            <p className="text-xs text-gray-500">Main Branch</p>
+          </div>
+        </div>
+        
+        <button 
+          onClick={handleLogout} 
+          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg text-sm font-medium transition-colors"
+        >
+          <LogOut size={16} /> Logout
+        </button>
+      </div>
+
+    </aside>
+    </>
+  );
 }

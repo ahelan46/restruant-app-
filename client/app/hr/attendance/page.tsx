@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { httpClient } from '@/app/lib/authService';
 
 export default function AttendancePage() {
  const [data, setData] = useState<any>(null);
@@ -10,17 +11,16 @@ export default function AttendancePage() {
  const API_BASE = 'http://127.0.0.1:8000/api/hr';
 
  useEffect(() => {
- fetch(`${API_BASE}/attendance/dashboard_data/`)
- .then(res => res.json())
- .then(json => {
- setData(json);
- setLoading(false);
- })
- .catch(err => {
- console.error("Failed to fetch attendance dashboard:", err);
- setLoading(false);
- });
- }, []);
+    httpClient.get('/api/hr/attendance/dashboard_data/')
+      .then(res => {
+        setData(res.data);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error("Failed to fetch attendance dashboard:", err);
+        setLoading(false);
+      });
+  }, []);
 
  const metrics = data?.metrics || {};
  const daily_records = data?.daily_records || [];

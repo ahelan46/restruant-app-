@@ -11,8 +11,10 @@ export default function NotificationsPage() {
  fetch(`${API_BASE}/notifications/`)
  .then(res => res.json())
  .then(data => {
+ // Handle paginated responses or error objects
+ const notificationList = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : []);
  // Sort by unread first, then date
- const sorted = data.sort((a: any, b: any) => {
+ const sorted = notificationList.sort((a: any, b: any) => {
  if (a.is_read === b.is_read) {
  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
  }

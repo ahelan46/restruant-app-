@@ -154,13 +154,14 @@ export default function InventoryPage() {
  </div>
  </div>
 
- <AddItemModal
- isOpen={openModal}
- onClose={() =>
- setOpenModal(false)
- }
- />
- </main>
- </div>
- );
+  <AddItemModal
+  isOpen={openModal}
+  onClose={() =>
+  setOpenModal(false)
+  }
+  onItemAdded={() => window.location.reload()}
+  />
+  </main>
+  </div>
+  );
 }

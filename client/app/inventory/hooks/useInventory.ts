@@ -18,28 +18,20 @@ export default function useInventory() {
  const [error, setError] =
  useState("");
 
- useEffect(() => {
- const fetchItems = async () => {
- try {
- const data =
- await getInventoryItems();
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const data = await getInventoryItems();
+        setItems(data);
+      } catch (err: any) {
+        setError(err.message || "Failed to fetch inventory items");
+      } finally {
+        setLoading(false);
+      }
+    };
 
- setItems(data);
- const timeoutId = window.setTimeout(() => {
- void fetchItems();
- }, 0);
-
- return () => window.clearTimeout(timeoutId);
- setError(
- "Failed to fetch inventory items"
- );
- } finally {
- setLoading(false);
- }
- };
-
- fetchItems();
- }, []);
+    fetchItems();
+  }, []);
 
  return {
  items,

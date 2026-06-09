@@ -1,13 +1,12 @@
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+from .views import OperationsDashboardView, AdminDashboardView, CustomerFeedbackViewSet
 
-from .views import restaurants_list, restaurant_detail, restaurant_menu, toggle_favorite
-
+router = DefaultRouter()
+router.register(r'feedback', CustomerFeedbackViewSet, basename='feedback')
 
 urlpatterns = [
-    path("restaurants/", restaurants_list, name="restaurants_list"),
-    path("restaurants/<str:pk>/", restaurant_detail, name="restaurant_detail"),
-    path("restaurants/<str:pk>/menu/", restaurant_menu, name="restaurant_menu"),
-    path("restaurants/<str:pk>/favorite/", toggle_favorite, name="toggle_favorite"),
+    path('operations/live/', OperationsDashboardView.as_view(), name='operations-live'),
+    path('admin-dashboard/', AdminDashboardView.as_view(), name='admin-dashboard'),
+    path('', include(router.urls)),
 ]
-
-

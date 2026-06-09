@@ -19,7 +19,7 @@ class Employee(models.Model):
     emergency_contact = models.CharField(max_length=50, blank=True, null=True)
     base_salary = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
     hire_date = models.DateField(auto_now_add=True)
-    photo_url = models.URLField(blank=True, null=True)
+    photo_url = models.TextField(blank=True, null=True)
     face_encoding = models.TextField(blank=True, null=True, help_text="Store face vector data here for camera recognition")
     is_active = models.BooleanField(default=True)
 

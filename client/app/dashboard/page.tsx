@@ -14,6 +14,52 @@ import { debounce } from "./utils/debounce";
 
 const CUISINES = ["All", "Italian", "Fast Food", "Biryani", "Desserts", "North Indian"];
 
+function TrendingDishes() {
+  const [dishes, setDishes] = useState<any[]>([]);
+
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const localDishes = JSON.parse(localStorage.getItem("adminDishes") || "[]");
+        const formattedLocal = localDishes.map((d: any) => ({
+          id: `local_${d.id}`,
+          name: d.name,
+          price: d.price,
+          image_url: d.img,
+          restaurantName: "Local Biryani House", // Mock restaurant name
+        }));
+        setDishes(formattedLocal);
+      }
+    } catch (e) {}
+  }, []);
+
+  if (dishes.length === 0) return null;
+
+  return (
+    <section className="mt-8 pt-8 border-t border-[var(--color-border)]">
+      <h2 className="text-[length:var(--text-xl)] font-semibold text-[var(--color-text-primary)] mb-6">
+        Newly Added Dishes
+      </h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-4">
+        {dishes.map((dish) => (
+          <div key={dish.id} className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg p-3 flex flex-col hover:border-[var(--color-border-hover)] hover:shadow-md transition-all cursor-pointer">
+            <div className="h-40 w-full rounded-md overflow-hidden bg-[var(--color-bg-tertiary)] mb-3 relative">
+              {dish.image_url ? (
+                <img src={dish.image_url} alt={dish.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="flex items-center justify-center w-full h-full text-[var(--color-text-muted)] text-xs">No Image</div>
+              )}
+            </div>
+            <h3 className="font-semibold text-[length:var(--text-sm)] text-[var(--color-text-primary)] truncate">{dish.name}</h3>
+            <p className="text-[length:var(--text-xs)] text-[var(--color-text-secondary)] mt-1">{dish.restaurantName}</p>
+            <p className="font-bold text-[length:var(--text-sm)] text-[var(--color-text-primary)] mt-2">₹{dish.price}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function DashboardLandingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -279,6 +325,8 @@ function DashboardLandingContent() {
           </div>
         ) : null}
       </section>
+
+      <TrendingDishes />
     </div>
   );
 }

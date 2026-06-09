@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "apps.pos",
     "apps.kitchen_display_system",
     "apps.hr",
+    "apps.menu",
 ]
 
 if USE_CLOUDINARY and not (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
@@ -98,9 +99,9 @@ DATABASES = {
         "ENGINE": config("DB_ENGINE", default="django.db.backends.postgresql"),
         "NAME": DB_NAME,
         "USER": config("DB_USER", default=config("DATABASE_USER", default="postgres")),
-        "PASSWORD": config("DB_PASSWORD", default=config("DATABASE_PASSWORD", default="")),
+        "PASSWORD": config("DB_PASSWORD", default=config("DATABASE_PASSWORD", default="postgres"))  ,
         "HOST": config("DB_HOST", default=config("DATABASE_HOST", default="localhost")),
-        "PORT": config("DB_PORT", default=config("DATABASE_PORT", default="5432")),
+        "PORT": config("DB_PORT", default=config("DATABASE_PORT", default="5433")),
     }
 }
 
@@ -128,6 +129,7 @@ CORS_ALLOWED_ORIGINS = config(
     default="http://localhost:3000",
     cast=Csv(),
 )
+CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 REDIS_URL = config("REDIS_URL", default="redis://localhost:6379/0")
 JWT_SECRET = config("JWT_SECRET", default=SECRET_KEY)

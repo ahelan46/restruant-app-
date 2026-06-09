@@ -1,27 +1,82 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { httpClient } from '@/app/lib/authService';
 
 export default function ShiftPlannerPage() {
  const [data, setData] = useState<any>(null);
+ const [employees, setEmployees] = useState<any[]>([]);
+ const [shifts, setShifts] = useState<any[]>([]);
+ const [selectedEmployee, setSelectedEmployee] = useState('');
+ const [selectedShift, setSelectedShift] = useState('');
  const [loading, setLoading] = useState(true);
  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+ const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
  
- const API_BASE = 'http://127.0.0.1:8000/api/hr';
+ const API_BASE = '/api/hr';
+
+ const fetchPlannerData = () => {
+   setLoading(true);
+   httpClient.get(`${API_BASE}/employee-shifts/planner_data/?date=${selectedDate}`)
+   .then(res => {
+     setData(res.data);
+     setLoading(false);
+   })
+   .catch(err => {
+     console.error("Failed to fetch shift planner data:", err);
+     setLoading(false);
+   });
+ };
 
  useEffect(() => {
- setLoading(true);
- fetch(`${API_BASE}/employee-shifts/planner_data/?date=${selectedDate}`)
- .then(res => res.json())
- .then(json => {
- setData(json);
- setLoading(false);
- })
- .catch(err => {
- console.error("Failed to fetch shift planner data:", err);
- setLoading(false);
- });
+   fetchPlannerData();
  }, [selectedDate]);
+
+ useEffect(() => {
+   // Fetch employees and shifts for the Quick Assign dropdowns
+   httpClient.get(`${API_BASE}/employees/`)
+     .then(res => {
+       const json = res.data;
+       setEmployees(Array.isArray(json?.results) ? json.results : Array.isArray(json) ? json : []);
+     })
+     .catch(err => console.error("Failed to fetch employees:", err));
+     
+   httpClient.get(`${API_BASE}/shifts/`)
+     .then(res => {
+       const json = res.data;
+       setShifts(Array.isArray(json?.results) ? json.results : Array.isArray(json) ? json : []);
+     })
+     .catch(err => console.error("Failed to fetch shifts:", err));
+ }, []);
+
+  const handleAssignShift = () => {
+    if (!selectedEmployee || !selectedShift) {
+      alert("Please select both employee and shift.");
+      return;
+    }
+    
+    httpClient.post(`${API_BASE}/employee-shifts/`, {
+      employee: parseInt(selectedEmployee, 10),
+      shift: parseInt(selectedShift, 10),
+      date: selectedDate
+    })
+    .then(res => {
+      setSelectedEmployee('');
+      setSelectedShift('');
+      setIsAssignModalOpen(false);
+      fetchPlannerData(); // Refresh data
+    })
+    .catch(err => {
+      console.error("Error assigning shift:", err);
+      const errData = err.response?.data;
+      if (errData) {
+        const msg = errData.non_field_errors?.[0] || errData.detail || JSON.stringify(errData);
+        alert(`Cannot assign shift: ${msg}`);
+      } else {
+        alert("Failed to assign shift. Please check your connection or permissions.");
+      }
+    });
+  };
 
  const metrics = data?.metrics || {};
  const assignments = data?.assignments || [];
@@ -87,9 +142,12 @@ export default function ShiftPlannerPage() {
  <button className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-[var(--color-bg-primary)] transition ">
  Auto-Schedule AI 🪄
  </button>
- <button className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition ">
- + Assign Shift
- </button>
+ <button 
+  onClick={() => setIsAssignModalOpen(true)}
+  className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition "
+  >
+  + Assign Shift
+  </button>
  </div>
  </div>
 
@@ -165,9 +223,32 @@ export default function ShiftPlannerPage() {
  <h3 className="font-semibold text-[var(--color-text-primary)] flex items-center gap-2">⚡ Quick Assign</h3>
  </div>
  <div className="p-4 space-y-3">
- <select className="w-full p-2 border border-gray-200 rounded text-sm"><option>Select Employee</option></select>
- <select className="w-full p-2 border border-gray-200 rounded text-sm"><option>Select Shift</option></select>
- <button className="w-full bg-blue-600 text-white p-2 rounded text-sm font-medium hover:bg-blue-700 transition">Assign</button>
+ <select 
+   className="w-full p-2 border border-gray-200 rounded text-sm"
+   value={selectedEmployee}
+   onChange={(e) => setSelectedEmployee(e.target.value)}
+ >
+   <option value="">Select Employee</option>
+   {employees.map(emp => (
+     <option key={emp.id} value={emp.id}>{emp.first_name} {emp.last_name} ({emp.role})</option>
+   ))}
+ </select>
+ <select 
+   className="w-full p-2 border border-gray-200 rounded text-sm"
+   value={selectedShift}
+   onChange={(e) => setSelectedShift(e.target.value)}
+ >
+   <option value="">Select Shift</option>
+   {shifts.map(shift => (
+     <option key={shift.id} value={shift.id}>{shift.name} ({shift.start_time.substring(0,5)} - {shift.end_time.substring(0,5)})</option>
+   ))}
+ </select>
+ <button 
+   onClick={handleAssignShift}
+   className="w-full bg-blue-600 text-white p-2 rounded text-sm font-medium hover:bg-blue-700 transition"
+ >
+   Assign
+ </button>
  </div>
  </div>
 
@@ -230,6 +311,82 @@ export default function ShiftPlannerPage() {
 
  </div>
  </div>
+
+ {/* Assign Shift Modal */}
+ {isAssignModalOpen && (
+   <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+     <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
+       <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+         <h2 className="text-lg font-semibold text-gray-900">Assign New Shift</h2>
+         <button onClick={() => setIsAssignModalOpen(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
+       </div>
+       <div className="p-6 space-y-4">
+         <div>
+           <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+           <input 
+             type="date" 
+             className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+             value={selectedDate}
+             onChange={(e) => setSelectedDate(e.target.value)}
+           />
+         </div>
+         <div>
+           <label className="block text-sm font-medium text-gray-700 mb-1">Employee</label>
+           <select 
+             className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+             value={selectedEmployee}
+             onChange={(e) => setSelectedEmployee(e.target.value)}
+           >
+             <option value="">Select Employee</option>
+             {employees.map(emp => (
+               <option key={emp.id} value={emp.id}>{emp.first_name} {emp.last_name} ({emp.role})</option>
+             ))}
+           </select>
+         </div>
+         <div>
+           <label className="block text-sm font-medium text-gray-700 mb-1">Shift</label>
+           <select 
+             className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+             value={selectedShift}
+             onChange={(e) => setSelectedShift(e.target.value)}
+           >
+             <option value="">Select Shift</option>
+             {shifts.map(shift => (
+               <option key={shift.id} value={shift.id}>{shift.name}</option>
+             ))}
+           </select>
+         </div>
+         
+         {selectedShift && (
+           <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mt-2">
+             <h4 className="text-sm font-semibold text-blue-900 mb-2 border-b border-blue-200 pb-1">Shift Details</h4>
+             {shifts.filter(s => s.id.toString() === selectedShift).map(shift => (
+               <div key={shift.id} className="text-sm text-blue-800 space-y-1">
+                 <p><span className="font-medium text-blue-900">Name:</span> {shift.name}</p>
+                 <p><span className="font-medium text-blue-900">Time:</span> {shift.start_time.substring(0,5)} - {shift.end_time.substring(0,5)}</p>
+               </div>
+             ))}
+           </div>
+         )}
+       </div>
+       <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+         <button 
+           onClick={() => setIsAssignModalOpen(false)}
+           className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition bg-white"
+         >
+           Cancel
+         </button>
+         <button 
+           onClick={handleAssignShift}
+           className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+         >
+           Confirm Assignment
+         </button>
+       </div>
+     </div>
+   </div>
+ )}
+
  </div>
  );
 }

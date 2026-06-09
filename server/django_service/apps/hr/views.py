@@ -2,8 +2,9 @@ import datetime
 from datetime import date, timedelta
 from django.utils import timezone
 from rest_framework import viewsets, status
-from rest_framework.decorators import api_view, action
+from rest_framework.decorators import api_view, action, permission_classes
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 from django.db.models import Sum, Count, Q
 
 from .models import (Employee, Shift, EmployeeShift, ShiftSwapRequest, Attendance, AttendanceCorrection, LeaveRequest, LeaveBalance, Payroll, PerformanceRecord, Incentive, Notification)
@@ -16,6 +17,60 @@ from .serializers import (
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
+    permission_classes = [AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        from django.db import transaction
+        from django.contrib.auth import get_user_model
+        
+        data = request.data.copy()
+        password = data.get('password')
+        email = data.get('email')
+        phone = data.get('phone')
+        role_str = data.get('role', 'Waiter')
+        
+        role_mapping = {
+            'Manager': 'BRANCH_MANAGER',
+            'Cashier': 'CASHIER',
+            'Waiter': 'WAITER',
+            'Kitchen': 'KITCHEN_STAFF',
+        }
+        user_role = role_mapping.get(role_str, 'CUSTOMER')
+
+        User = get_user_model()
+        user = None
+
+        with transaction.atomic():
+            if email and password:
+                if not phone:
+                    import uuid
+                    phone = f"e-{uuid.uuid4().hex[:15]}"
+                
+                user = User.objects.filter(email__iexact=email).first()
+                if not user:
+                    user = User.objects.create_user(
+                        mobile=phone,
+                        email=email,
+                        password=password,
+                        first_name=data.get('first_name', ''),
+                        last_name=data.get('last_name', ''),
+                        role=user_role,
+                        is_active=True
+                    )
+                else:
+                    user.set_password(password)
+                    user.role = user_role
+                    user.save()
+            
+            serializer = self.get_serializer(data=data)
+            serializer.is_valid(raise_exception=True)
+            employee = serializer.save(user=user)
+            
+            headers = self.get_success_headers(serializer.data)
+            from rest_framework import status
+            from rest_framework.response import Response
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
 
     @action(detail=False, methods=['get'])
     def directory_data(self, request):
@@ -55,7 +110,13 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             email = emp.user.email if emp.user and emp.user.email else f"{emp.first_name.lower()}@pinesphere.com"
             
             # Performance score average
-            perf = PerformanceRecord.objects.filter(employee=emp).aggregate(avg=Sum('rating'))
+            records = PerformanceRecord.objects.filter(employee=emp)
+            if records.exists():
+                mapping = {'Excellent': 5, 'Good': 4, 'Needs Improvement': 2}
+                total_score = sum(mapping.get(r.rating, 3) for r in records)
+                perf_avg = round(total_score / records.count(), 1)
+            else:
+                perf_avg = None
             
             employee_data.append({
                 'id': emp.id,
@@ -72,7 +133,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 'photo_url': emp.photo_url,
                 'current_shift': shift_name,
                 'attendance_status': att_status,
-                'performance_score': perf['avg'] if perf['avg'] else "N/A"
+                'performance_score': perf_avg if perf_avg is not None else "N/A"
             })
             
         return Response({
@@ -89,10 +150,12 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 class ShiftViewSet(viewsets.ModelViewSet):
     queryset = Shift.objects.all()
     serializer_class = ShiftSerializer
+    permission_classes = [AllowAny]
 
 class EmployeeShiftViewSet(viewsets.ModelViewSet):
     queryset = EmployeeShift.objects.all().order_by('date')
     serializer_class = EmployeeShiftSerializer
+    permission_classes = [AllowAny]
 
     @action(detail=False, methods=['get'])
     def planner_data(self, request):
@@ -133,17 +196,22 @@ class EmployeeShiftViewSet(viewsets.ModelViewSet):
 class ShiftSwapRequestViewSet(viewsets.ModelViewSet):
     queryset = ShiftSwapRequest.objects.all()
     serializer_class = ShiftSwapRequestSerializer
+    permission_classes = [AllowAny]
 
 class AttendanceViewSet(viewsets.ModelViewSet):
     queryset = Attendance.objects.all().order_by('-date')
     serializer_class = AttendanceSerializer
+    permission_classes = [AllowAny]
 
     @action(detail=False, methods=['get'])
     def dashboard_data(self, request):
-        today = date.today()
-        # You could also allow a '?date=YYYY-MM-DD' param here
+        target_date_str = request.query_params.get('date')
+        if target_date_str:
+            target_date = datetime.datetime.strptime(target_date_str, '%Y-%m-%d').date()
+        else:
+            target_date = date.today()
         
-        attendances = Attendance.objects.filter(date=today)
+        attendances = Attendance.objects.filter(date=target_date)
         
         # Metrics
         present_count = attendances.filter(status='Present').count()
@@ -178,10 +246,12 @@ class AttendanceViewSet(viewsets.ModelViewSet):
 class AttendanceCorrectionViewSet(viewsets.ModelViewSet):
     queryset = AttendanceCorrection.objects.all()
     serializer_class = AttendanceCorrectionSerializer
+    permission_classes = [AllowAny]
 
 class LeaveRequestViewSet(viewsets.ModelViewSet):
     queryset = LeaveRequest.objects.all()
     serializer_class = LeaveRequestSerializer
+    permission_classes = [AllowAny]
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
@@ -200,25 +270,31 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
 class LeaveBalanceViewSet(viewsets.ModelViewSet):
     queryset = LeaveBalance.objects.all()
     serializer_class = LeaveBalanceSerializer
+    permission_classes = [AllowAny]
 
 class PayrollViewSet(viewsets.ModelViewSet):
     queryset = Payroll.objects.all()
     serializer_class = PayrollSerializer
+    permission_classes = [AllowAny]
 
 class PerformanceRecordViewSet(viewsets.ModelViewSet):
     queryset = PerformanceRecord.objects.all()
     serializer_class = PerformanceRecordSerializer
+    permission_classes = [AllowAny]
 
 class IncentiveViewSet(viewsets.ModelViewSet):
     queryset = Incentive.objects.all()
     serializer_class = IncentiveSerializer
+    permission_classes = [AllowAny]
 
 class NotificationViewSet(viewsets.ModelViewSet):
     queryset = Notification.objects.all()
     serializer_class = NotificationSerializer
+    permission_classes = [AllowAny]
 
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def hr_dashboard(request):
     today = timezone.now().date()
     
@@ -245,10 +321,12 @@ def hr_dashboard(request):
     })
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def mark_attendance(request):
     # Simulated endpoint for face recognition or manual check-in
     employee_id = request.data.get('employee_id')
     time_str = request.data.get('time') # "09:15"
+    method = request.data.get('method', 'Face Scan') # "PIN", "RFID", "Biometric", "Face Scan"
     
     if not employee_id or not time_str:
         return Response({'error': 'Missing employee_id or time'}, status=status.HTTP_400_BAD_REQUEST)
@@ -266,6 +344,7 @@ def mark_attendance(request):
         # Check in logic
         if not attendance.check_in_time:
             attendance.check_in_time = check_time
+            attendance.method = method
             
             # Late calculation
             if assigned_shift:
@@ -297,6 +376,7 @@ def mark_attendance(request):
         return Response({'error': 'Employee not found'}, status=status.HTTP_404_NOT_FOUND)
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def predict_scheduling(request):
     """
     AI Stub: Predicts staff shortage/scheduling based on historical data.
@@ -321,6 +401,7 @@ def predict_scheduling(request):
     })
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def employee_dashboard(request, pk):
     try:
         employee = Employee.objects.get(pk=pk)
@@ -356,6 +437,7 @@ def employee_dashboard(request, pk):
         return Response({'error': 'Employee not found'}, status=status.HTTP_404_NOT_FOUND)
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def employee_attendance_history(request, pk):
     try:
         employee = Employee.objects.get(pk=pk)
