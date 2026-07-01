@@ -10,6 +10,7 @@ interface FloorConfig {
 
 export default function TableStatusWidget({ tables }: { tables: any }) {
   const [isConfigMode, setIsConfigMode] = useState(false);
+  const [isAddTableModalOpen, setIsAddTableModalOpen] = useState(false);
   const [floors, setFloors] = useState<FloorConfig[]>([
     { id: "floor-1", name: "Main Dining", tableCount: 15, startingNumber: 100 },
   ]);
@@ -90,6 +91,14 @@ export default function TableStatusWidget({ tables }: { tables: any }) {
               <div className="w-2.5 h-2.5 rounded-full bg-amber-400"></div> {tables.counts.reserved}
             </span>
           </div>
+
+          <button
+            onClick={() => setIsAddTableModalOpen(true)}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-md"
+          >
+            <Plus size={18} />
+            Add Table
+          </button>
           
           <button
             onClick={() => setIsConfigMode(!isConfigMode)}
@@ -220,6 +229,68 @@ export default function TableStatusWidget({ tables }: { tables: any }) {
           </div>
         )}
       </div>
+
+      {/* Add Table Modal */}
+      {isAddTableModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-in-up">
+            <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h2 className="text-lg font-bold text-slate-800">Add New Table</h2>
+              <button onClick={() => setIsAddTableModalOpen(false)} className="p-1 hover:bg-slate-200 rounded-full text-slate-500">
+                <span className="text-xl leading-none">&times;</span>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Table Number</label>
+                <div className="relative">
+                  <input type="text" className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm text-slate-800" placeholder="e.g. T14" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Floor Section</label>
+                  <div className="relative">
+                    <input type="text" className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm text-slate-800" placeholder="e.g. 1st Floor" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Type (A/C)</label>
+                  <select className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm bg-white text-slate-800">
+                    <option value="true">A/C</option>
+                    <option value="false">Non A/C</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Default Duration</label>
+                  <div className="relative">
+                    <input type="number" defaultValue="60" className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm text-slate-800" />
+                    <span className="absolute right-3 top-2.5 text-slate-400 text-xs">mins</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-1">Overtime Rate</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-slate-400 text-sm">₹</span>
+                    <input type="number" step="0.5" defaultValue="5.00" className="w-full pl-7 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm text-slate-800" />
+                    <span className="absolute right-3 top-2.5 text-slate-400 text-xs">/min</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="p-5 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
+              <button onClick={() => setIsAddTableModalOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">
+                Cancel
+              </button>
+              <button className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+                Save Table
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

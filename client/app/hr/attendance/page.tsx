@@ -58,6 +58,7 @@ export default function AttendancePage() {
  <div className="flex justify-between items-center">
  <div>
  <h1 className="text-3xl font-semibold text-gray-900">Attendance Dashboard</h1>
+ 
  <p className="text-gray-500 mt-1">Real-time attendance tracking and insights.</p>
  </div>
  <div className="flex gap-3 items-center">

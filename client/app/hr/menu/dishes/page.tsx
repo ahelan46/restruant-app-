@@ -8,71 +8,37 @@ import {
 } from "lucide-react";
 
 // --- MOCK DATA ---
-const mockDishes = [
-  { id: 1, name: "Hyderabadi Chicken Biryani", category: "Biryani", price: 220, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=600&auto=format&fit=crop" },
-  { id: 2, name: "Mutton Dum Biryani", category: "Biryani", price: 350, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "25 min", img: "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?q=80&w=600&auto=format&fit=crop" },
-  { id: 3, name: "Paneer Tikka Biryani", category: "Biryani", price: 200, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1589302168068-964664d93cb0?q=80&w=600&auto=format&fit=crop" },
-  { id: 4, name: "Prawn Biryani", category: "Biryani", price: 400, type: "Non-Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "30 min", img: "https://images.unsplash.com/photo-1544148103-0773bf10d330?q=80&w=600&auto=format&fit=crop" },
-  { id: 5, name: "Egg Biryani", category: "Biryani", price: 180, type: "Egg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1606491956689-2ea866880c84?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 6, name: "Crispy Masala Dosa", category: "South Indian", price: 70, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "10 min", img: "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?q=80&w=600&auto=format&fit=crop" },
-  { id: 7, name: "Steamed Idli Sambar", category: "South Indian", price: 50, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1589301773012-8cb14e082878?q=80&w=600&auto=format&fit=crop" },
-  { id: 8, name: "Medu Vada", category: "South Indian", price: 60, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "10 min", img: "https://images.unsplash.com/photo-1626082895617-2c638e41bf16?q=80&w=600&auto=format&fit=crop" },
-  { id: 9, name: "Onion Uttapam", category: "South Indian", price: 80, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "12 min", img: "https://images.unsplash.com/photo-1610192244261-3f33de3f55e4?q=80&w=600&auto=format&fit=crop" },
-  { id: 10, name: "Mysore Bonda", category: "South Indian", price: 65, type: "Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "10 min", img: "https://images.unsplash.com/photo-1605333396914-23eb53620952?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 11, name: "Classic Margherita Pizza", category: "Pizza", price: 250, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?q=80&w=600&auto=format&fit=crop" },
-  { id: 12, name: "Pepperoni Pizza", category: "Pizza", price: 350, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1628840042765-356cda07504e?q=80&w=600&auto=format&fit=crop" },
-  { id: 13, name: "BBQ Chicken Pizza", category: "Pizza", price: 380, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=600&auto=format&fit=crop" },
-  { id: 14, name: "Farmhouse Veg Pizza", category: "Pizza", price: 300, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?q=80&w=600&auto=format&fit=crop" },
-  { id: 15, name: "Cheese Burst Pizza", category: "Pizza", price: 400, type: "Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "25 min", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 16, name: "Classic Aloo Tikki Burger", category: "Burgers", price: 90, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "10 min", img: "https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=600&auto=format&fit=crop" },
-  { id: 17, name: "Chicken Zinger Burger", category: "Burgers", price: 150, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "12 min", img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=600&auto=format&fit=crop" },
-  { id: 18, name: "Mutton Whopper", category: "Burgers", price: 250, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?q=80&w=600&auto=format&fit=crop" },
-  { id: 19, name: "Double Cheese Burger", category: "Burgers", price: 180, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "12 min", img: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?q=80&w=600&auto=format&fit=crop" },
-  { id: 20, name: "Fish Fillet Burger", category: "Burgers", price: 200, type: "Non-Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1598182198871-d3f4ab4fd181?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 21, name: "Chilled Coca Cola", category: "Beverages", price: 40, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "2 min", img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?q=80&w=600&auto=format&fit=crop" },
-  { id: 22, name: "Fresh Lime Soda", category: "Beverages", price: 60, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?q=80&w=600&auto=format&fit=crop" },
-  { id: 23, name: "Mango Lassi", category: "Beverages", price: 80, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1556881286-fc6915169721?q=80&w=600&auto=format&fit=crop" },
-  { id: 24, name: "Cold Coffee", category: "Beverages", price: 120, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1461023058943-0708e5f23a54?q=80&w=600&auto=format&fit=crop" },
-  { id: 25, name: "Mint Mojito", category: "Beverages", price: 150, type: "Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 26, name: "Gulab Jamun", category: "Desserts", price: 60, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "2 min", img: "https://images.unsplash.com/photo-1598514982205-f36b96d1e8dd?q=80&w=600&auto=format&fit=crop" },
-  { id: 27, name: "Chocolate Brownie", category: "Desserts", price: 150, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?q=80&w=600&auto=format&fit=crop" },
-  { id: 28, name: "Rasmalai", category: "Desserts", price: 90, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "2 min", img: "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?q=80&w=600&auto=format&fit=crop" },
-  { id: 29, name: "Vanilla Ice Cream", category: "Desserts", price: 80, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "2 min", img: "https://images.unsplash.com/photo-1556525814-b287822cb58b?q=80&w=600&auto=format&fit=crop" },
-  { id: 30, name: "Tiramisu", category: "Desserts", price: 220, type: "Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1571115177098-24ec42ed204d?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 31, name: "Spicy Tandoori Chicken", category: "Starters", price: 350, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "25 min", img: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=600&auto=format&fit=crop" },
-  { id: 32, name: "Paneer Tikka", category: "Starters", price: 240, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?q=80&w=600&auto=format&fit=crop" },
-  { id: 33, name: "Chicken 65", category: "Starters", price: 220, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1626804475297-41609ea004bc?q=80&w=600&auto=format&fit=crop" },
-  { id: 34, name: "Gobi Manchurian", category: "Starters", price: 160, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?q=80&w=600&auto=format&fit=crop" },
-  { id: 35, name: "Chilli Fish", category: "Starters", price: 280, type: "Non-Veg", status: "Out of Stock", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1559847844-5315695dadae?q=80&w=600&auto=format&fit=crop" },
-
-  { id: 36, name: "Butter Chicken", category: "Main Course", price: 320, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?q=80&w=600&auto=format&fit=crop" },
-  { id: 37, name: "Palak Paneer", category: "Main Course", price: 240, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "15 min", img: "https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=600&auto=format&fit=crop" },
-  { id: 38, name: "Mutton Rogan Josh", category: "Main Course", price: 400, type: "Non-Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "25 min", img: "https://images.unsplash.com/photo-1582576163090-09d3b6f8a969?q=80&w=600&auto=format&fit=crop" },
-  { id: 39, name: "Dal Makhani", category: "Main Course", price: 180, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "20 min", img: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?q=80&w=600&auto=format&fit=crop" },
-  { id: 40, name: "Garlic Butter Naan", category: "Main Course", price: 50, type: "Veg", status: "Available", stock: "$2" === "Available" ? 50 : 0, prepTime: "5 min", img: "https://images.unsplash.com/photo-1626132647523-66f5bf380027?q=80&w=600&auto=format&fit=crop" },
-];
+import { mockDishes } from "../../../lib/mockDishes";
 
 export default function DishesPage() {
   const [dishes, setDishes] = useState<any[]>(mockDishes);
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const [categoriesList, setCategoriesList] = useState<any[]>([]);
+
   React.useEffect(() => {
-    const saved = localStorage.getItem("adminDishes_v2");
+    const saved = localStorage.getItem("adminDishes_v3");
     if (saved) {
       setDishes(JSON.parse(saved));
+    }
+    const savedCats = localStorage.getItem("adminCategories_v2");
+    if (savedCats) {
+      const parsedCats = JSON.parse(savedCats);
+      setCategoriesList(parsedCats.filter((c: any) => c.status !== 'Hidden'));
+    } else {
+      setCategoriesList([
+        { name: "Biryani" },
+        { name: "South Indian" },
+        { name: "Starters" },
+        { name: "Beverages" }
+      ]);
     }
     setIsLoaded(true);
   }, []);
 
   React.useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem("adminDishes_v2", JSON.stringify(dishes));
+      localStorage.setItem("adminDishes_v3", JSON.stringify(dishes));
       window.dispatchEvent(new Event("adminDishes_updated"));
     }
   }, [dishes, isLoaded]);
@@ -455,10 +421,9 @@ export default function DishesPage() {
                       <label className="block text-sm font-bold text-slate-700 mb-2">Category *</label>
                       <select required value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:bg-white outline-none font-medium transition-all appearance-none cursor-pointer">
                         <option value="">Select Category...</option>
-                        <option value="Biryani">Biryani</option>
-                        <option value="South Indian">South Indian</option>
-                        <option value="Starters">Starters</option>
-                        <option value="Beverages">Beverages</option>
+                        {categoriesList.map(c => (
+                          <option key={c.name} value={c.name}>{c.name}</option>
+                        ))}
                       </select>
                     </div>
                     <div>

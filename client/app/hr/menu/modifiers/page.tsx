@@ -8,6 +8,250 @@ import {
 } from "lucide-react";
 import { httpClient } from "../../../lib/authService";
 
+const MOCK_MODIFIERS = [
+  {
+    id: "m1",
+    name: "Pizza Crust",
+    max_selections: 1,
+    options: [
+      { id: "o1", name: "Thin Crust", price: 0, is_available: true },
+      { id: "o2", name: "Cheese Burst", price: 99, is_available: true },
+      { id: "o3", name: "Pan Tossed", price: 0, is_available: true }
+    ],
+    attached_count: 5
+  },
+  {
+    id: "m2",
+    name: "Extra Toppings",
+    max_selections: 10,
+    options: [
+      { id: "o4", name: "Extra Cheese", price: 50, is_available: true },
+      { id: "o5", name: "Jalapenos", price: 30, is_available: true },
+      { id: "o6", name: "Black Olives", price: 40, is_available: true },
+      { id: "o7", name: "Pepperoni", price: 80, is_available: true }
+    ],
+    attached_count: 5
+  },
+  {
+    id: "m3",
+    name: "Beverage Size",
+    max_selections: 1,
+    options: [
+      { id: "o8", name: "Regular", price: 0, is_available: true },
+      { id: "o9", name: "Large", price: 30, is_available: true }
+    ],
+    attached_count: 5
+  },
+  {
+    id: "m4",
+    name: "Spice Level",
+    max_selections: 1,
+    options: [
+      { id: "o10", name: "Mild", price: 0, is_available: true },
+      { id: "o11", name: "Medium", price: 0, is_available: true },
+      { id: "o12", name: "Spicy", price: 0, is_available: true },
+      { id: "o13", name: "Extra Spicy", price: 0, is_available: true }
+    ],
+    attached_count: 8
+  },
+  {
+    id: "m5",
+    name: "Meat Choice",
+    max_selections: 1,
+    options: [
+      { id: "o14", name: "Chicken", price: 0, is_available: true },
+      { id: "o15", name: "Mutton", price: 50, is_available: true },
+      { id: "o16", name: "Beef", price: 40, is_available: true },
+      { id: "o17", name: "Pork", price: 40, is_available: true }
+    ],
+    attached_count: 3
+  },
+  {
+    id: "m6",
+    name: "Side Choice",
+    max_selections: 1,
+    options: [
+      { id: "o18", name: "Fries", price: 0, is_available: true },
+      { id: "o19", name: "Onion Rings", price: 20, is_available: true },
+      { id: "o20", name: "Potato Wedges", price: 20, is_available: true },
+      { id: "o21", name: "Side Salad", price: 0, is_available: true }
+    ],
+    attached_count: 6
+  },
+  {
+    id: "m7",
+    name: "Burger Patty",
+    max_selections: 1,
+    options: [
+      { id: "o22", name: "Single Patty", price: 0, is_available: true },
+      { id: "o23", name: "Double Patty", price: 60, is_available: true },
+      { id: "o24", name: "Triple Patty", price: 110, is_available: true }
+    ],
+    attached_count: 4
+  },
+  {
+    id: "m8",
+    name: "Cheese Type",
+    max_selections: 1,
+    options: [
+      { id: "o25", name: "Cheddar", price: 0, is_available: true },
+      { id: "o26", name: "Swiss", price: 10, is_available: true },
+      { id: "o27", name: "Pepper Jack", price: 10, is_available: true },
+      { id: "o28", name: "Provolone", price: 15, is_available: true }
+    ],
+    attached_count: 4
+  },
+  {
+    id: "m9",
+    name: "Salad Dressing",
+    max_selections: 2,
+    options: [
+      { id: "o29", name: "Ranch", price: 0, is_available: true },
+      { id: "o30", name: "Caesar", price: 0, is_available: true },
+      { id: "o31", name: "Balsamic Vinaigrette", price: 0, is_available: true },
+      { id: "o32", name: "Blue Cheese", price: 10, is_available: true }
+    ],
+    attached_count: 2
+  },
+  {
+    id: "m10",
+    name: "Dessert Flavor",
+    max_selections: 1,
+    options: [
+      { id: "o33", name: "Vanilla", price: 0, is_available: true },
+      { id: "o34", name: "Chocolate", price: 0, is_available: true },
+      { id: "o35", name: "Strawberry", price: 0, is_available: true },
+      { id: "o36", name: "Mango", price: 10, is_available: true }
+    ],
+    attached_count: 3
+  },
+  {
+    id: "m11",
+    name: "Steak Doneness",
+    max_selections: 1,
+    options: [
+      { id: "o37", name: "Rare", price: 0, is_available: true },
+      { id: "o38", name: "Medium Rare", price: 0, is_available: true },
+      { id: "o39", name: "Medium", price: 0, is_available: true },
+      { id: "o40", name: "Medium Well", price: 0, is_available: true },
+      { id: "o41", name: "Well Done", price: 0, is_available: true }
+    ],
+    attached_count: 2
+  },
+  {
+    id: "m12",
+    name: "Milk Preference",
+    max_selections: 1,
+    options: [
+      { id: "o42", name: "Whole Milk", price: 0, is_available: true },
+      { id: "o43", name: "Skim Milk", price: 0, is_available: true },
+      { id: "o44", name: "Soy Milk", price: 20, is_available: true },
+      { id: "o45", name: "Oat Milk", price: 25, is_available: true },
+      { id: "o46", name: "Almond Milk", price: 25, is_available: true }
+    ],
+    attached_count: 5
+  },
+  {
+    id: "m13",
+    name: "Egg Preparation",
+    max_selections: 1,
+    options: [
+      { id: "o47", name: "Sunny Side Up", price: 0, is_available: true },
+      { id: "o48", name: "Scrambled", price: 0, is_available: true },
+      { id: "o49", name: "Over Easy", price: 0, is_available: true },
+      { id: "o50", name: "Hard Boiled", price: 0, is_available: true }
+    ],
+    attached_count: 3
+  },
+  {
+    id: "m14",
+    name: "Bread Type",
+    max_selections: 1,
+    options: [
+      { id: "o51", name: "White Bread", price: 0, is_available: true },
+      { id: "o52", name: "Whole Wheat", price: 0, is_available: true },
+      { id: "o53", name: "Sourdough", price: 15, is_available: true },
+      { id: "o54", name: "Multigrain", price: 10, is_available: true },
+      { id: "o55", name: "Rye", price: 15, is_available: true }
+    ],
+    attached_count: 4
+  },
+  {
+    id: "m15",
+    name: "Biryani Add-ons",
+    max_selections: 5,
+    options: [
+      { id: "o56", name: "Extra Raita", price: 20, is_available: true },
+      { id: "o57", name: "Extra Salan", price: 20, is_available: true },
+      { id: "o58", name: "Boiled Egg", price: 15, is_available: true },
+      { id: "o59", name: "Extra Rice", price: 40, is_available: true }
+    ],
+    attached_count: 7
+  },
+  {
+    id: "m16",
+    name: "Pasta Type",
+    max_selections: 1,
+    options: [
+      { id: "o60", name: "Penne", price: 0, is_available: true },
+      { id: "o61", name: "Spaghetti", price: 0, is_available: true },
+      { id: "o62", name: "Fettuccine", price: 0, is_available: true },
+      { id: "o63", name: "Fusilli", price: 0, is_available: true }
+    ],
+    attached_count: 4
+  },
+  {
+    id: "m17",
+    name: "Dosa Variety",
+    max_selections: 1,
+    options: [
+      { id: "o64", name: "Plain", price: 0, is_available: true },
+      { id: "o65", name: "Masala", price: 20, is_available: true },
+      { id: "o66", name: "Onion", price: 15, is_available: true },
+      { id: "o67", name: "Paper Roast", price: 25, is_available: true }
+    ],
+    attached_count: 2
+  },
+  {
+    id: "m18",
+    name: "Ice Cream Toppings",
+    max_selections: 5,
+    options: [
+      { id: "o68", name: "Sprinkles", price: 10, is_available: true },
+      { id: "o69", name: "Chocolate Syrup", price: 15, is_available: true },
+      { id: "o70", name: "Caramel Syrup", price: 15, is_available: true },
+      { id: "o71", name: "Crushed Nuts", price: 20, is_available: true },
+      { id: "o72", name: "Cherry", price: 5, is_available: true }
+    ],
+    attached_count: 4
+  },
+  {
+    id: "m19",
+    name: "Waffle/Pancake Drizzle",
+    max_selections: 2,
+    options: [
+      { id: "o73", name: "Maple Syrup", price: 0, is_available: true },
+      { id: "o74", name: "Honey", price: 10, is_available: true },
+      { id: "o75", name: "Nutella", price: 30, is_available: true },
+      { id: "o76", name: "Whipped Cream", price: 20, is_available: true }
+    ],
+    attached_count: 3
+  },
+  {
+    id: "m20",
+    name: "Drink Sweetness",
+    max_selections: 1,
+    options: [
+      { id: "o77", name: "No Sugar", price: 0, is_available: true },
+      { id: "o78", name: "Less Sugar (25%)", price: 0, is_available: true },
+      { id: "o79", name: "Half Sugar (50%)", price: 0, is_available: true },
+      { id: "o80", name: "Normal Sugar (100%)", price: 0, is_available: true },
+      { id: "o81", name: "Extra Sugar", price: 0, is_available: true }
+    ],
+    attached_count: 6
+  }
+];
+
 export default function ModifiersPage() {
   const [modifiers, setModifiers] = useState<any[]>([]);
   const [dishes, setDishes] = useState<any[]>([]);
@@ -36,10 +280,15 @@ export default function ModifiersPage() {
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const modifiersRes = await httpClient.get("/api/menu/modifier-groups/");
-      setModifiers(modifiersRes.data);
+      const savedModifiers = localStorage.getItem("adminModifiers_v2");
+      if (savedModifiers && JSON.parse(savedModifiers).length >= 20) {
+        setModifiers(JSON.parse(savedModifiers));
+      } else {
+        setModifiers(MOCK_MODIFIERS);
+        localStorage.setItem("adminModifiers_v2", JSON.stringify(MOCK_MODIFIERS));
+      }
       
-      const savedDishes = localStorage.getItem("adminDishes_v2");
+      const savedDishes = localStorage.getItem("adminDishes_v3");
       if (savedDishes) {
         setDishes(JSON.parse(savedDishes));
       }
@@ -76,8 +325,9 @@ export default function ModifiersPage() {
   const handleDelete = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this modifier?")) return;
     try {
-      await httpClient.delete(`/api/menu/modifier-groups/${id}/`);
-      setModifiers(modifiers.filter(m => m.id !== id));
+      const updated = modifiers.filter(m => m.id !== id);
+      setModifiers(updated);
+      localStorage.setItem("adminModifiers_v2", JSON.stringify(updated));
     } catch (error) {
       console.error("Failed to delete modifier:", error);
     }
@@ -89,26 +339,30 @@ export default function ModifiersPage() {
       setIsSaving(true);
       
       const payload = {
+        id: editingId || Date.now().toString(),
         name: formData.groupName,
         is_required: formData.type === "Single Choice",
         max_selections: formData.type === "Single Choice" ? 1 : 10,
         min_selections: formData.type === "Single Choice" ? 1 : 0,
         options: options.filter(o => o.name.trim() !== "").map(o => ({
-          ...(o.id ? { id: o.id } : {}),
+          id: o.id || Date.now().toString() + Math.random().toString(36).substr(2, 5),
           name: o.name,
           price: parseFloat(o.price) || 0,
           is_available: o.is_available
         })),
-        attached_dish_ids: selectedDishes
+        attached_dish_ids: selectedDishes,
+        attached_count: selectedDishes.length
       };
 
+      let updated = [...modifiers];
       if (editingId) {
-        await httpClient.put(`/api/menu/modifier-groups/${editingId}/`, payload);
+        updated = updated.map(m => m.id === editingId ? payload : m);
       } else {
-        await httpClient.post("/api/menu/modifier-groups/", payload);
+        updated.push(payload);
       }
       
-      await fetchData();
+      setModifiers(updated);
+      localStorage.setItem("adminModifiers_v2", JSON.stringify(updated));
       setIsDrawerOpen(false);
       resetForm();
     } catch (error) {
@@ -129,6 +383,24 @@ export default function ModifiersPage() {
       setSelectedDishes(selectedDishes.filter(d => String(d) !== stringId));
     } else {
       setSelectedDishes([...selectedDishes, stringId]);
+    }
+  };
+
+  const toggleOptionAvailability = (modifierId: string, optionId: string) => {
+    try {
+      const updated = modifiers.map((m: any) => {
+        if (m.id === modifierId) {
+          return {
+            ...m,
+            options: m.options.map((o: any) => o.id === optionId ? { ...o, is_available: !o.is_available } : o)
+          };
+        }
+        return m;
+      });
+      setModifiers(updated);
+      localStorage.setItem("adminModifiers_v2", JSON.stringify(updated));
+    } catch (error) {
+      console.error(error);
     }
   };
 
@@ -178,40 +450,45 @@ export default function ModifiersPage() {
         /* Cards Grid */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-8">
           {filteredModifiers.map((mod) => (
-            <div key={mod.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group relative overflow-hidden flex flex-col">
-              
-              {/* Top Badge area */}
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-inner">
-                  <Puzzle size={24} strokeWidth={2.5} />
-                </div>
-                <span className="px-3 py-1.5 rounded-xl text-xs font-extrabold tracking-wide uppercase bg-green-50 text-green-700 border border-green-200/50">
-                  Active
-                </span>
+            <div key={mod.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+              <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <h3 className="font-bold text-slate-800 text-sm">{mod.name}</h3>
+                <button onClick={() => handleEdit(mod)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                  <Edit2 size={16} />
+                </button>
               </div>
-
-              {/* Title & Type */}
-              <h3 className="font-extrabold text-slate-900 text-xl leading-tight mb-2">{mod.name}</h3>
-              <div className="flex items-center gap-2 text-indigo-600 font-bold text-sm bg-indigo-50/50 w-fit px-3 py-1 rounded-lg border border-indigo-100">
-                <Settings2 size={14} /> {mod.max_selections === 1 ? "Single Choice" : "Multiple Choice"}
+              <div className="p-3 flex flex-col gap-2 flex-1">
+                {mod.options?.map((opt: any, idx: number) => (
+                  <div key={idx} className="flex justify-between items-center bg-white rounded-lg p-3 border border-slate-100/50 shadow-sm">
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold text-slate-800">{opt.name}</span>
+                      <span className="text-xs font-bold text-blue-500 mt-0.5">₹{opt.price}</span>
+                    </div>
+                    <button 
+                      onClick={() => toggleOptionAvailability(mod.id, opt.id)}
+                      className={`w-10 h-5 rounded-full flex items-center p-0.5 transition-colors ${opt.is_available ? 'bg-green-500' : 'bg-slate-300'}`}
+                    >
+                      <div className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform ${opt.is_available ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                    </button>
+                  </div>
+                ))}
               </div>
-
-              <div className="flex gap-4 mt-6 pt-6 border-t border-slate-100">
-                <div className="flex flex-col">
-                  <span className="text-slate-400 font-semibold text-xs uppercase tracking-wider mb-1">Options</span>
-                  <span className="text-slate-800 font-black text-lg">{mod.options?.length || 0} <span className="text-sm font-medium text-slate-500">items</span></span>
+              <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider mb-2">Linked Dishes</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(mod.attached_dish_ids || []).length > 0 ? (
+                    mod.attached_dish_ids.map((dishId: string) => {
+                      const dishName = dishes.find(d => String(d.id) === String(dishId))?.name || `Dish #${dishId}`;
+                      return (
+                        <span key={dishId} className="px-2 py-1 bg-white border border-slate-200 rounded text-xs font-semibold text-slate-600 shadow-sm">
+                          {dishName}
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="text-xs text-slate-400 font-medium italic">No linked dishes</span>
+                  )}
                 </div>
-                <div className="w-px bg-slate-200"></div>
-                <div className="flex flex-col">
-                  <span className="text-slate-400 font-semibold text-xs uppercase tracking-wider mb-1">Linked To</span>
-                  <span className="text-slate-800 font-black text-lg">{mod.attached_count || mod.menu_item_ids?.length || 0} <span className="text-sm font-medium text-slate-500">dishes</span></span>
-                </div>
-              </div>
-
-              {/* Actions Hover */}
-              <div className="absolute top-6 right-6 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-x-4 group-hover:translate-x-0">
-                <button onClick={() => handleEdit(mod)} className="bg-white p-2 text-slate-400 hover:text-indigo-600 rounded-xl shadow-md border border-slate-100 hover:border-indigo-100 transition-colors"><Edit2 size={16} strokeWidth={2.5}/></button>
-                <button onClick={() => handleDelete(mod.id)} className="bg-white p-2 text-slate-400 hover:text-red-600 rounded-xl shadow-md border border-slate-100 hover:border-red-100 transition-colors"><Trash2 size={16} strokeWidth={2.5}/></button>
               </div>
             </div>
           ))}

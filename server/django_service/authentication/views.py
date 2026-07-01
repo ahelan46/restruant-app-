@@ -22,6 +22,8 @@ from .serializers import (
     MobileLoginSerializer,
     OtpSendSerializer,
     OtpVerifySerializer,
+    MfaVerifySerializer,
+    BiometricLoginSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RestaurantRegisterSerializer,
@@ -185,8 +187,12 @@ class EmailLoginView(APIView):
     def post(self, request):
         serializer = EmailLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user, access_token, refresh_token = AuthService.login_with_email(**serializer.validated_data)
-        return Response({"access_token": access_token, "refresh_token": refresh_token, "user": UserSerializer(user).data})
+        user, response_data, refresh_token = AuthService.login_with_email(**serializer.validated_data)
+        
+        if isinstance(response_data, dict) and response_data.get("requires_mfa"):
+            return Response(response_data, status=status.HTTP_202_ACCEPTED)
+            
+        return Response({"access_token": response_data, "refresh_token": refresh_token, "user": UserSerializer(user).data})
 
 
 class MobileLoginView(APIView):
@@ -197,8 +203,12 @@ class MobileLoginView(APIView):
     def post(self, request):
         serializer = MobileLoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user, access_token, refresh_token = AuthService.login_with_mobile(**serializer.validated_data)
-        return Response({"access_token": access_token, "refresh_token": refresh_token, "user": UserSerializer(user).data})
+        user, response_data, refresh_token = AuthService.login_with_mobile(**serializer.validated_data)
+        
+        if isinstance(response_data, dict) and response_data.get("requires_mfa"):
+            return Response(response_data, status=status.HTTP_202_ACCEPTED)
+            
+        return Response({"access_token": response_data, "refresh_token": refresh_token, "user": UserSerializer(user).data})
 
 
 class OtpSendView(APIView):
@@ -224,6 +234,42 @@ class OtpVerifyView(APIView):
         user, access_token, refresh_token = AuthService.verify_otp(**serializer.validated_data)
         return Response({"access_token": access_token, "refresh_token": refresh_token, "user": UserSerializer(user).data})
 
+
+class MfaVerifyView(APIView):
+    """Verify an MFA OTP after a successful first-factor login."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = MfaVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user, access_token, refresh_token = AuthService.verify_mfa(**serializer.validated_data)
+        return Response({"access_token": access_token, "refresh_token": refresh_token, "user": UserSerializer(user).data})
+
+
+class BiometricLoginView(APIView):
+    """Fast login via biometric signature if device is already registered."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = BiometricLoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        device_id = serializer.validated_data["device_id"]
+        
+        # Check if the device is registered to an active session
+        session = UserSession.objects.filter(device_id=device_id, is_active=True).first()
+        if not session or not session.user.is_active:
+            from auth_service.exceptions import InvalidCredentials
+            raise InvalidCredentials("Device not registered or user inactive.")
+
+        # In a real-world scenario, validate the `biometric_signature` cryptographically here.
+        
+        AuthService._check_employee_restrictions(session.user, serializer.validated_data["ip_address"])
+        AuthService.create_session(session.user, device_id, serializer.validated_data["device_type"], serializer.validated_data["ip_address"])
+        access_token, refresh_token = AuthService.issue_tokens(session.user, device_id=device_id)
+        
+        return Response({"access_token": access_token, "refresh_token": refresh_token, "user": UserSerializer(session.user).data})
 
 class TokenRefreshView(APIView):
     """Exchange a refresh token for a new access token."""

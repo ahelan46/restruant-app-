@@ -117,7 +117,7 @@ describe("RestaurantLoginForm", () => {
     };
 
     fireEvent.click(loginButton);
-    expect(loginButton.disabled).toBe(true);
+    expect((loginButton as HTMLButtonElement).disabled).toBe(true);
 
     act(() => {
       resolveLogin?.({ success: true, data: {} });

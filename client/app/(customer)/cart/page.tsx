@@ -20,9 +20,12 @@ import {
   CheckCircle2,
   Star,
   Sparkles,
+  Navigation,
 } from "lucide-react";
 import { useCart } from "../../components/dashboard/CartContext";
 import CustomerTableSelector from "../../components/customer/shared/CustomerTableSelector";
+import ReservationModal from "../../components/customer/ReservationModal";
+import { httpClient } from "../../lib/authService";
 
 const DELIVERY_FEE = 29;
 const TAX_RATE = 0.05;
@@ -32,25 +35,25 @@ type DeliveryMode = "delivery" | "pickup" | "dine_in";
 
 const RECOMMENDED = [
   {
-    id: "rec-1",
+    id: "c8f38efd-b62f-4705-95be-02fe8340878f",
     name: "Classic Cheeseburger",
     restaurant: "Burger King",
     rating: 4.5,
-    price: 199,
-    tag: "Bestseller",
-    imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    id: "rec-2",
-    name: "Margherita Pizza",
-    restaurant: "Domino's Pizza",
-    rating: 4.2,
     price: 249,
     tag: "Popular",
     imageUrl: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80",
   },
   {
-    id: "rec-3",
+    id: "156bcb5a-7e48-45be-88e7-ff4c58f5486e",
+    name: "Margherita Pizza",
+    restaurant: "Pizza Studio",
+    rating: 4.5,
+    price: 249,
+    tag: "Popular",
+    imageUrl: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80",
+  },
+  {
+    id: "5a5598ca-f977-41f9-8582-f9683d91da2b",
     name: "Chicken Biryani",
     restaurant: "Behrouz Biryani",
     rating: 4.8,
@@ -59,7 +62,7 @@ const RECOMMENDED = [
     imageUrl: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=400&q=80",
   },
   {
-    id: "rec-4",
+    id: "1ede1283-fa02-4098-b329-4121a44bcf2c",
     name: "Chocolate Truffle Cake",
     restaurant: "Theobroma",
     rating: 4.7,
@@ -68,7 +71,7 @@ const RECOMMENDED = [
     imageUrl: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80",
   },
   {
-    id: "rec-5",
+    id: "34edfa2a-6833-4ecd-a5e7-ff0890d71d93",
     name: "Paneer Tikka",
     restaurant: "Punjab Grill",
     rating: 4.4,
@@ -77,7 +80,7 @@ const RECOMMENDED = [
     imageUrl: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=400&q=80",
   },
   {
-    id: "rec-6",
+    id: "8f30f5ab-38d9-416e-ab7a-66cffd10c021",
     name: "Masala Dosa",
     restaurant: "Saravana Bhavan",
     rating: 4.6,
@@ -241,12 +244,55 @@ function EmptyCart() {
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("delivery");
-  const [address, setAddress] = useState("42 Maple Street, Apt 3B, Chennai 600001");
-  const [editingAddress, setEditingAddress] = useState(false);
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
   const [instructions, setInstructions] = useState("");
   const [tableNumber, setTableNumber] = useState("");
+  const [dineInTime, setDineInTime] = useState("19:00");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showReservationModal, setShowReservationModal] = useState(false);
+  const [reservationData, setReservationData] = useState<any>(null);
+  const [isLocating, setIsLocating] = useState(false);
   const router = useRouter();
+
+  const TIME_OPTIONS = ["12:00", "12:30", "13:00", "13:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00"];
+
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser");
+      return;
+    }
+    
+    setIsLocating(true);
+    toast.loading("Finding your location...", { id: "locate" });
+    
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const data = await res.json();
+          
+          if (data && data.display_name) {
+            setAddress(data.display_name);
+            toast.success("Location updated!", { id: "locate" });
+          } else {
+            setAddress(`Location: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+            toast.success("Location updated using coordinates", { id: "locate" });
+          }
+        } catch (err) {
+          toast.error("Failed to get address from coordinates", { id: "locate" });
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (error) => {
+        toast.error("Could not get your location. Please check permissions.", { id: "locate" });
+        setIsLocating(false);
+      },
+      { timeout: 10000 }
+    );
+  };
 
   // Load pre-selected table if any
   React.useEffect(() => {
@@ -269,55 +315,49 @@ export default function CartPage() {
     setIsProcessing(true);
     
     // Simulate order placement delay
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
+        if (deliveryMode === 'dine_in') {
+          // Mock validation logic for table availability as requested
+          if (dineInTime === "19:30") {
+            toast.error(`Table ${tableNumber} is already booked for ${dineInTime}. Please choose another time.`, {
+              style: { background: '#7F1D1D', color: '#FECACA' }
+            });
+            setIsProcessing(false);
+            return;
+          }
+        }
+
         const orderId = `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-        
-        const newOrder = {
-          id: orderId,
-          status: "pending",
-          type: deliveryMode,
-          tableNumber: tableNumber,
-          address: address,
-          items: cartItems.map(item => ({
-            id: item.id,
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-            modifiers: [] // Can be extended if modifiers are stored in cart context
-          })),
-          instructions,
-          subtotal,
-          tax,
-          deliveryFee,
-          total,
-          timestamp: new Date().toISOString()
+
+        let orderTypeStr = 'DELIVERY';
+        if (deliveryMode === 'dine_in') orderTypeStr = 'DINE_IN';
+        if (deliveryMode === 'pickup') orderTypeStr = 'TAKEAWAY';
+
+        const payload = {
+          order_type: orderTypeStr,
+          delivery_address: deliveryMode === 'delivery' ? address : undefined,
+          phone_number: phone,
+          items: cartItems.map(item => {
+             const isReal = item.id.includes('-') && item.id.length > 20;
+             return {
+                 menu_item: isReal ? item.id : '9a26d36c-3739-48bc-be2a-2a181b2ee0e1', 
+                 quantity: item.quantity,
+                 unit_price: item.price,
+                 notes: isReal ? instructions : `MOCK_ITEM:${item.name}${instructions ? ' | ' + instructions : ''}`
+             };
+          })
         };
 
-        const existingOrders = JSON.parse(localStorage.getItem('restaurant_live_orders') || '[]');
-        localStorage.setItem('restaurant_live_orders', JSON.stringify([newOrder, ...existingOrders]));
+        const res = await httpClient.post('/api/orders/', payload);
 
-        const existingDishes = JSON.parse(localStorage.getItem('adminDishes_v2') || '[]');
-        if (existingDishes.length > 0) {
-          const updatedDishes = existingDishes.map((dish: any) => {
-            const cartItem = cartItems.find(item => String(item.id) === String(dish.id));
-            if (cartItem) {
-              const newStock = Math.max(0, (dish.stock || 0) - cartItem.quantity);
-              return { ...dish, stock: newStock, status: newStock <= 0 ? "Out of Stock" : dish.status };
-            }
-            return dish;
-          });
-          localStorage.setItem('adminDishes_v2', JSON.stringify(updatedDishes));
-          window.dispatchEvent(new Event('adminDishes_updated'));
-        }
-        
         toast.success(`Order ${orderId} placed successfully!`, {
           style: { background: '#10B981', color: '#fff', fontWeight: 'bold' }
         });
         
         clearCart();
         setIsProcessing(false);
-        router.push('/'); // Or to an order success page if it existed
+        router.push('/');
       } catch (error) {
         toast.error("Failed to place order.");
         setIsProcessing(false);
@@ -328,7 +368,7 @@ export default function CartPage() {
   return (
     <div className="min-h-screen bg-gray-950 font-sans pb-24 selection:bg-amber-500/30">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 animate-fade-in-up">
-        
+
         {/* Header */}
         <div className="flex items-center justify-between mb-8 relative z-10">
           <div className="flex items-center gap-4">
@@ -373,17 +413,16 @@ export default function CartPage() {
                 <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-gray-400 flex items-center gap-2">
                   <MapPin size={16} className="text-amber-500" /> Fulfillment
                 </h3>
-                
+
                 <div className="flex p-1 bg-gray-950 rounded-xl border border-gray-800/60 shadow-inner">
                   {(["delivery", "pickup", "dine_in"] as DeliveryMode[]).map((mode) => (
                     <button
                       key={mode}
                       onClick={() => setDeliveryMode(mode)}
-                      className={`flex-1 flex items-center justify-center gap-2 py-3 px-2 rounded-lg text-sm font-bold transition-all duration-300 ${
-                        deliveryMode === mode
+                      className={`flex-1 flex items-center justify-center gap-2 py-3 px-2 rounded-lg text-sm font-bold transition-all duration-300 ${deliveryMode === mode
                           ? "bg-gray-800 text-white shadow-md border border-gray-700"
                           : "text-gray-500 hover:text-gray-300"
-                      }`}
+                        }`}
                     >
                       {mode === "delivery" && <Bike className="h-4 w-4" strokeWidth={2} />}
                       {mode === "pickup" && <ShoppingBag className="h-4 w-4" strokeWidth={2} />}
@@ -395,32 +434,72 @@ export default function CartPage() {
 
                 {deliveryMode === "delivery" && (
                   <div className="mt-5 rounded-2xl border border-gray-800 bg-gray-950/50 p-4 relative z-10 transition-all">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
+                    <div className="flex flex-col gap-4">
+                      
+                      {/* Address Input */}
+                      <div className="flex items-start gap-3 w-full">
+                        <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0 mt-1">
                           <MapPin className="h-4 w-4 text-blue-400" strokeWidth={2} />
                         </div>
-                        <div className="flex-1">
-                          {editingAddress ? (
-                            <input
-                              autoFocus
-                              value={address}
-                              onChange={(e) => setAddress(e.target.value)}
-                              onBlur={() => setEditingAddress(false)}
-                              className="w-full bg-transparent text-sm font-medium text-white border-b border-gray-700 focus:border-amber-500 outline-none pb-1"
-                            />
-                          ) : (
-                            <p className="text-sm font-medium text-gray-200 line-clamp-2">{address}</p>
-                          )}
-                          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-gray-500">
-                            <Clock className="h-3.5 w-3.5" strokeWidth={2} />
-                            Est. delivery: <span className="text-gray-300">25–35 min</span>
-                          </div>
+                        <div className="flex-1 w-full relative">
+                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">Delivery Address</label>
+                          <textarea
+                            value={address}
+                            onChange={(e) => setAddress(e.target.value)}
+                            placeholder="Enter your full address..."
+                            rows={2}
+                            className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-sm font-medium text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none resize-none transition-all shadow-inner"
+                          />
+                        </div>
+                        <button 
+                          onClick={handleLocateMe}
+                          disabled={isLocating}
+                          className="flex shrink-0 items-center justify-center gap-1.5 text-xs font-bold text-blue-400 hover:text-blue-300 bg-blue-500/10 px-3 py-2 mt-6 rounded-lg transition-colors disabled:opacity-50"
+                        >
+                          <Navigation className={`w-3 h-3 ${isLocating ? 'animate-pulse' : ''}`} strokeWidth={2.5} />
+                          Locate
+                        </button>
+                      </div>
+
+                      {/* Phone Input */}
+                      <div className="flex items-start gap-3 w-full">
+                        <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center shrink-0">
+                          <span className="text-green-400 text-sm font-bold">📞</span>
+                        </div>
+                        <div className="flex-1 w-full">
+                          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1 block">Phone Number</label>
+                          <input
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="Enter your phone number..."
+                            className="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-sm font-medium text-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition-all shadow-inner"
+                          />
                         </div>
                       </div>
-                      <button onClick={() => setEditingAddress(true)} className="shrink-0 text-xs font-bold text-amber-500 hover:text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg transition-colors">
-                        Edit
-                      </button>
+
+                      <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-gray-500 pl-11">
+                        <Clock className="h-3.5 w-3.5" strokeWidth={2} />
+                        Est. delivery: <span className="text-gray-300">25–35 min</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {deliveryMode === "pickup" && (
+                  <div className="mt-5 rounded-2xl border border-gray-800 bg-gray-950/50 p-4 relative z-10 transition-all">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+                        <MapPin className="h-4 w-4 text-amber-400" strokeWidth={2} />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-0.5">Pickup Location</p>
+                        <p className="text-sm font-medium text-gray-200 line-clamp-2">123 Main Street, Phase 1, Chennai 600001</p>
+                        <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-gray-500">
+                          <Clock className="h-3.5 w-3.5" strokeWidth={2} />
+                          Est. pickup: <span className="text-gray-300">15–20 min</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -436,21 +515,54 @@ export default function CartPage() {
                         <p className="text-xs text-gray-500">Pick an available table from the floor map below.</p>
                       </div>
                     </div>
-                    
-                    <CustomerTableSelector 
-                      selectedTable={tableNumber} 
-                      onSelectTable={setTableNumber} 
+
+                    <CustomerTableSelector
+                      selectedTable={tableNumber}
+                      onSelectTable={setTableNumber}
                     />
+
+                    {tableNumber && (
+                      <div className="mt-6 pt-5 border-t border-gray-800 flex gap-3 animate-fade-in-up">
+                        <button
+                          onClick={() => setTableNumber("")}
+                          className="flex-1 py-3 bg-gray-800 hover:bg-gray-700 text-white font-bold rounded-xl transition-colors border border-gray-700"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => setShowReservationModal(true)}
+                          className="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold rounded-xl transition-colors shadow-lg flex items-center justify-center gap-2"
+                        >
+                          {reservationData ? "Edit Booking" : "Book Table"}
+                        </button>
+                      </div>
+                    )}
+
+                    {reservationData && (
+                      <div className="mt-4 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-sm font-bold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4" />
+                        Table {tableNumber} booked for {reservationData.date} at {reservationData.time}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
+
+              <ReservationModal
+                isOpen={showReservationModal}
+                onClose={() => setShowReservationModal(false)}
+                tableNumber={tableNumber}
+                onConfirm={(data) => {
+                  setReservationData(data);
+                }}
+              />
 
               {/* Items List */}
               <div className="rounded-3xl border border-gray-800 bg-gray-900/40 p-6 backdrop-blur-xl shadow-xl relative">
                 <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-gray-400 flex items-center gap-2">
                   <ShoppingBag size={16} className="text-amber-500" /> Your Items
                 </h3>
-                
+
                 <ul className="space-y-4">
                   {cartItems.map((item) => (
                     <li key={item.id} className="flex items-center gap-4 bg-gray-950/50 p-3 rounded-2xl border border-gray-800/60 hover:border-gray-700 transition-colors">
@@ -504,7 +616,7 @@ export default function CartPage() {
             <div className="space-y-6">
               <div className="rounded-3xl border border-gray-800 bg-gray-900/60 p-6 backdrop-blur-2xl shadow-2xl lg:sticky lg:top-8 relative overflow-hidden">
                 <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/10 blur-[60px] rounded-full pointer-events-none" />
-                
+
                 <h3 className="mb-6 text-lg font-serif font-bold text-white">Order Summary</h3>
 
                 <CouponInput />
@@ -553,7 +665,7 @@ export default function CartPage() {
 
                 <button
                   onClick={handlePlaceOrder}
-                  disabled={isProcessing || (deliveryMode === 'dine_in' && !tableNumber.trim())}
+                  disabled={isProcessing || (deliveryMode === 'dine_in' && (!tableNumber || !reservationData))}
                   className={`mt-6 relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-4 text-base font-bold text-gray-950 transition-all shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_30px_rgba(245,158,11,0.5)] disabled:opacity-50 disabled:cursor-not-allowed group`}
                 >
                   <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
@@ -587,7 +699,7 @@ export default function CartPage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {(cartItems.length === 0 ? RECOMMENDED.slice(0,4) : suggestions.slice(0, 4)).map((item) => (
+            {(cartItems.length === 0 ? RECOMMENDED.slice(0, 4) : suggestions.slice(0, 4)).map((item) => (
               <RecommendedCard key={item.id} item={item} />
             ))}
             {cartItems.length > 0 && suggestions.length === 0 && (

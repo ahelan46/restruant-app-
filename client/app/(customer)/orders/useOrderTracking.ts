@@ -60,52 +60,61 @@ export function useOrderTracking({
   const fetchOrder = useCallback(async () => {
     try {
       if (typeof window !== 'undefined') {
-        const liveOrdersStr = localStorage.getItem("restaurant_live_orders");
-        if (liveOrdersStr) {
-          const liveOrders = JSON.parse(liveOrdersStr);
-          // Get all active orders (not completed)
-          const activeOrders = liveOrders.filter((o: any) => o.status !== 'completed');
-          
-          if (activeOrders.length > 0) {
-            const formattedOrders = activeOrders.map((activeOrder: any) => {
-              let trackerStatus: OrderStatus = "PLACED";
-              if (activeOrder.status === 'preparing') trackerStatus = "PREPARING";
-              else if (activeOrder.status === 'ready') trackerStatus = "READY_FOR_PICKUP";
-              else if (activeOrder.status === 'cancelled') trackerStatus = "CANCELLED";
-
-              return {
-                id: activeOrder.id,
-                orderNumber: `ORD-${activeOrder.id.split('-').pop()?.toUpperCase() || activeOrder.id}`,
-                status: trackerStatus,
-                placedAt: activeOrder.timestamp || new Date().toISOString(),
-                estimatedDelivery: new Date(new Date(activeOrder.timestamp || Date.now()).getTime() + 25 * 60 * 1000).toISOString(),
-                restaurantName: "Pinesphere Restaurant",
-                restaurantImage: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&q=80",
-                items: activeOrder.items.map((item: any, idx: number) => ({
-                  id: String(idx),
-                  name: item.name,
-                  quantity: item.quantity,
-                  price: item.price
-                })),
-                subtotal: activeOrder.total,
-                deliveryFee: 0,
-                tax: 0,
-                total: activeOrder.total,
-                deliveryAddress: activeOrder.type === 'dine_in' ? `Table ${activeOrder.tableNumber}` : "Pickup at Counter",
-              };
-            });
+        const { httpClient } = await import("../../lib/authService");
+        const res = await httpClient.get('/api/orders/');
+        const allOrders = res.data || [];
+        
+        // Filter out PAID or VOID orders to only show active ones, including COMPLETED/DELIVERED recent ones
+        const activeOrders = allOrders.filter((o: any) => ['OPEN', 'COMPLETED', 'DELIVERED'].includes(o.status)).slice(0, 5);
+        
+        if (activeOrders.length > 0) {
+          const formattedOrders = activeOrders.map((apiOrder: any) => {
+            let trackerStatus: OrderStatus = "PLACED";
             
-            setOrders(formattedOrders);
-            setError(null);
-            setLoading(false);
-            return;
-          }
+            // Check kot_status of items to determine overall tracker status
+            if (apiOrder.status === 'COMPLETED' || apiOrder.status === 'DELIVERED') {
+               trackerStatus = "DELIVERED";
+            } else {
+               const itemStatuses = apiOrder.items?.map((i: any) => i.kot_status) || [];
+               if (itemStatuses.includes('SERVED')) {
+                  trackerStatus = "DELIVERED";
+               } else if (itemStatuses.includes('READY')) {
+                  trackerStatus = "READY_FOR_PICKUP";
+               } else if (itemStatuses.includes('COOKING')) {
+                  trackerStatus = "PREPARING";
+               }
+            }
+            
+            return {
+              id: apiOrder.id,
+              orderNumber: `ORD-${String(apiOrder.id).split('-')[0]?.toUpperCase()}`,
+              status: trackerStatus,
+              placedAt: apiOrder.created_at || new Date().toISOString(),
+              estimatedDelivery: new Date(new Date(apiOrder.created_at || Date.now()).getTime() + 25 * 60 * 1000).toISOString(),
+              restaurantName: "Pinesphere Restaurant",
+              restaurantImage: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&q=80",
+              items: apiOrder.items?.map((item: any) => ({
+                id: item.id,
+                name: item.menu_item_name || 'Item',
+                quantity: item.quantity,
+                price: parseFloat(item.unit_price) || 0
+              })) || [],
+              subtotal: parseFloat(apiOrder.subtotal) || 0,
+              deliveryFee: 0,
+              tax: parseFloat(apiOrder.tax_total) || 0,
+              total: parseFloat(apiOrder.grand_total) || 0,
+              deliveryAddress: apiOrder.order_type === 'DINE_IN' ? `Table ${apiOrder.table}` : (apiOrder.order_type === 'DELIVERY' ? "Delivery Address" : "Pickup at Counter"),
+            };
+          });
+          
+          setOrders(formattedOrders);
+          setError(null);
+          setLoading(false);
+          return;
         }
       }
 
-      // Mock: simulate network delay fallback if no real orders exist
-      await new Promise((r) => setTimeout(r, 600));
-      setOrders([mockOrder(orderId)]);
+      setOrders([]);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load order");

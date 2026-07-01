@@ -26,8 +26,9 @@ export default function StaffPage() {
 
   // Form State
   const [formData, setFormData] = useState({
-    name: "", mobile: "", email: "", password: "", role: "Manager", branch: "Main Branch", date: "", address: "", photo_url: ""
+    name: "", mobile: "", email: "", password: "", role: "Manager", branch: "Main Branch", date: "", address: "", district: "", city: "", photo_url: ""
   });
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -54,26 +55,37 @@ export default function StaffPage() {
     const lastName = nameParts.slice(1).join(" ").trim() || ".";
 
     try {
-      await httpClient.post("/api/hr/employees/", {
+      const payload = {
         first_name: firstName,
         last_name: lastName,
         role: formData.role,
         branch: formData.branch,
         phone: formData.mobile,
         email: formData.email,
-        password: formData.password,
+        ...(formData.password ? { password: formData.password } : {}),
         photo_url: formData.photo_url,
+        address: formData.address,
+        district: formData.district,
+        city: formData.city,
         department: formData.role === 'Kitchen' ? 'Kitchen' : 'Service',
-      });
+      };
+
+      if (editingId) {
+        await httpClient.patch(`/api/hr/employees/${editingId}/`, payload);
+      } else {
+        await httpClient.post("/api/hr/employees/", payload);
+      }
 
       await fetchData();
       setIsDrawerOpen(false);
       setFormData({
-        name: "", mobile: "", email: "", password: "", role: activeTab === 'manager' ? 'Manager' : 'Waiter', branch: "Main Branch", date: "", address: "", photo_url: ""
+        name: "", mobile: "", email: "", password: "", role: activeTab === 'manager' ? 'Manager' : 'Waiter', branch: "Main Branch", date: "", address: "", district: "", city: "", photo_url: ""
       });
-    } catch (error) {
+      setEditingId(null);
+    } catch (error: any) {
       console.error("Failed to save employee:", error);
-      alert("Failed to save employee. Please check the inputs.");
+      const errorMsg = error.response?.data?.error || "Failed to save employee. Please check the inputs.";
+      alert(errorMsg);
     }
   };
 
@@ -158,8 +170,9 @@ export default function StaffPage() {
           <button
             onClick={() => {
               setFormData({
-                name: "", mobile: "", email: "", role: activeTab === 'manager' ? 'Manager' : 'Waiter', branch: "Main Branch", date: "", address: ""
+                name: "", mobile: "", email: "", password: "", photo_url: "", role: activeTab === 'manager' ? 'Manager' : 'Waiter', branch: "Main Branch", date: "", address: "", district: "", city: ""
               });
+              setEditingId(null);
               setIsDrawerOpen(true);
             }}
             className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 transition-colors"
@@ -198,6 +211,7 @@ export default function StaffPage() {
                   <th className="p-4 font-semibold">Employee</th>
                   <th className="p-4 font-semibold">Role</th>
                   <th className="p-4 font-semibold">Branch</th>
+                  <th className="p-4 font-semibold w-1/4">Location</th>
                   <th className="p-4 font-semibold">Status</th>
                   <th className="p-4 font-semibold text-right">Actions</th>
                 </tr>
@@ -222,6 +236,9 @@ export default function StaffPage() {
                       <span className="text-sm font-semibold text-gray-700 bg-gray-100 px-2 py-1 rounded-md">{emp.role}</span>
                     </td>
                     <td className="p-4 text-gray-600 font-medium">{emp.branch}</td>
+                    <td className="p-4 text-gray-500 text-sm leading-tight max-w-[200px] truncate" title={[emp.address, emp.city, emp.district].filter(Boolean).join(', ')}>
+                      {[emp.address, emp.city, emp.district].filter(Boolean).join(', ') || '-'}
+                    </td>
                     <td className="p-4">{getStatusBadge(emp)}</td>
                     <td className="p-4 text-right">
                       <button className="text-blue-600 font-medium text-sm flex items-center gap-1 ml-auto">
@@ -232,7 +249,7 @@ export default function StaffPage() {
                 ))}
                 {filteredStaff.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-gray-500">
+                    <td colSpan={6} className="p-8 text-center text-gray-500">
                       No employees found.
                     </td>
                   </tr>
@@ -326,10 +343,7 @@ export default function StaffPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">Branch *</label>
-                      <select required value={formData.branch} onChange={(e) => setFormData({ ...formData, branch: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
-                        <option>Main Branch</option>
-                        <option>Downtown Branch</option>
-                      </select>
+                      <input required type="text" placeholder="e.g. Main Branch" value={formData.branch} onChange={(e) => setFormData({ ...formData, branch: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
                     </div>
                   </div>
 
@@ -343,9 +357,19 @@ export default function StaffPage() {
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">Address</label>
-                    <div className="relative">
+                    <div className="relative mb-4">
                       <MapPin className="absolute left-3 top-3 text-gray-400" size={16} />
-                      <textarea rows={3} placeholder="Full address" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                      <textarea rows={2} placeholder="Full address" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">District</label>
+                        <input type="text" placeholder="e.g. Coimbatore" value={formData.district} onChange={(e) => setFormData({ ...formData, district: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">City</label>
+                        <input type="text" placeholder="e.g. Tamil Nadu" value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+                      </div>
                     </div>
                   </div>
 
@@ -353,11 +377,11 @@ export default function StaffPage() {
               </div>
 
               <div className="p-6 border-t border-gray-100 bg-gray-50 flex gap-4">
-                <button type="button" onClick={() => setIsDrawerOpen(false)} className="flex-1 py-2.5 px-4 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                <button type="button" onClick={() => { setIsDrawerOpen(false); setEditingId(null); }} className="flex-1 py-2.5 px-4 bg-white border border-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
                   Cancel
                 </button>
                 <button type="submit" form="empForm" className="flex-1 py-2.5 px-4 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 shadow-sm transition-colors">
-                  {activeTab === 'manager' ? 'Save Manager' : 'Save Employee'}
+                  {editingId ? 'Update Profile' : (activeTab === 'manager' ? 'Save Manager' : 'Save Employee')}
                 </button>
               </div>
 
@@ -447,7 +471,26 @@ export default function StaffPage() {
 
               {/* Action Buttons */}
               <div className="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl grid grid-cols-2 gap-3">
-                <button className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-sm font-bold text-gray-700 transition-colors shadow-sm">
+                <button
+                  onClick={() => {
+                    setFormData({
+                      name: `${selectedStaff.first_name} ${selectedStaff.last_name}`,
+                      mobile: selectedStaff.phone || "",
+                      email: selectedStaff.email || "",
+                      password: "", // Leave blank on edit unless they want to change
+                      role: selectedStaff.role || "Waiter",
+                      branch: selectedStaff.branch || "Main Branch",
+                      date: selectedStaff.hire_date || "",
+                      address: selectedStaff.address || "",
+                      district: selectedStaff.district || "",
+                      city: selectedStaff.city || "",
+                      photo_url: selectedStaff.photo_url || ""
+                    });
+                    setEditingId(selectedStaff.id);
+                    setIsDrawerOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-sm font-bold text-gray-700 transition-colors shadow-sm"
+                >
                   Edit Profile
                 </button>
                 <button className="flex items-center justify-center gap-2 py-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl text-sm font-bold text-red-600 transition-colors shadow-sm">

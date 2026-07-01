@@ -4,10 +4,27 @@ import React from "react";
 import { 
   IndianRupee, Receipt, Wallet, Activity,
   Calendar, MapPin, Download, Printer, FileText, BarChart2,
-  PieChart, ArrowUpRight, ArrowDownRight, Tag
+  PieChart, ArrowUpRight, ArrowDownRight, Tag, Loader2
 } from "lucide-react";
+import { usePolling } from "../../../hooks/usePolling";
 
 export default function SalesReportsPage() {
+  const { data: salesData, loading } = usePolling<any>('/api/pos/reports/sales/', 30000);
+
+  if (loading && !salesData) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-[400px]">
+        <Loader2 className="animate-spin text-blue-600" size={40} />
+      </div>
+    );
+  }
+
+  const kpis = salesData?.kpis || { total_sales: 0, total_orders: 0, average_order_value: 0, net_profit: 0 };
+  const revenueTrend = salesData?.revenue_trend || [];
+  const salesByOrderType = salesData?.sales_by_order_type || [];
+  const topSellingItems = salesData?.top_selling_items || [];
+  const dailySalesData = salesData?.daily_sales_data || [];
+
   return (
     <div className="flex flex-col h-full animate-fade-in gap-6 pb-6 overflow-y-auto">
       
@@ -93,25 +110,25 @@ export default function SalesReportsPage() {
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 relative overflow-hidden">
           <div className="absolute -right-4 -top-4 opacity-5 text-blue-600"><IndianRupee size={80}/></div>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Total Sales</p>
-          <p className="text-3xl font-black text-gray-800">₹12,50,000</p>
+          <p className="text-3xl font-black text-gray-800">₹{kpis.total_sales.toLocaleString('en-IN')}</p>
           <p className="text-xs font-bold text-green-600 mt-2 flex items-center gap-1"><ArrowUpRight size={14}/> +15% vs Last Month</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 relative overflow-hidden">
           <div className="absolute -right-4 -top-4 opacity-5 text-blue-600"><Receipt size={80}/></div>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Total Orders</p>
-          <p className="text-3xl font-black text-gray-800">8,540</p>
+          <p className="text-3xl font-black text-gray-800">{kpis.total_orders.toLocaleString('en-IN')}</p>
           <p className="text-xs font-bold text-green-600 mt-2 flex items-center gap-1"><ArrowUpRight size={14}/> +8% vs Last Month</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 relative overflow-hidden">
           <div className="absolute -right-4 -top-4 opacity-5 text-blue-600"><Tag size={80}/></div>
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Average Order Value</p>
-          <p className="text-3xl font-black text-gray-800">₹146</p>
+          <p className="text-3xl font-black text-gray-800">₹{kpis.average_order_value.toLocaleString('en-IN')}</p>
           <p className="text-xs font-bold text-red-500 mt-2 flex items-center gap-1"><ArrowDownRight size={14}/> -2% vs Last Month</p>
         </div>
         <div className="bg-gradient-to-br from-green-50 to-emerald-100 rounded-2xl p-5 shadow-sm border border-green-200 relative overflow-hidden">
           <div className="absolute -right-4 -top-4 opacity-10 text-green-700"><Activity size={80}/></div>
           <p className="text-xs font-bold text-green-700 uppercase tracking-wider mb-1">Net Profit</p>
-          <p className="text-3xl font-black text-green-800">₹4,25,000</p>
+          <p className="text-3xl font-black text-green-800">₹{kpis.net_profit.toLocaleString('en-IN')}</p>
           <p className="text-xs font-bold text-green-700 mt-2 flex items-center gap-1"><ArrowUpRight size={14}/> +18% vs Last Month</p>
         </div>
       </div>
@@ -124,26 +141,17 @@ export default function SalesReportsPage() {
             <h3 className="font-bold text-gray-800 flex items-center gap-2"><BarChart2 className="text-blue-600" size={20}/> Revenue Trend</h3>
           </div>
           <div className="flex-1 flex items-end gap-6 h-48 pb-2 border-b border-gray-100 mt-4 px-2">
-            <div className="flex flex-col items-center gap-2 flex-1 group">
-              <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">₹8L</span>
-              <div className="w-full bg-blue-200 rounded-t-md hover:bg-blue-400 transition-colors" style={{height: '40%'}}></div>
-              <span className="text-xs font-bold text-gray-500 mt-2">Jan</span>
-            </div>
-            <div className="flex flex-col items-center gap-2 flex-1 group">
-              <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">₹9L</span>
-              <div className="w-full bg-blue-300 rounded-t-md hover:bg-blue-400 transition-colors" style={{height: '45%'}}></div>
-              <span className="text-xs font-bold text-gray-500 mt-2">Feb</span>
-            </div>
-            <div className="flex flex-col items-center gap-2 flex-1 group">
-              <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">₹10L</span>
-              <div className="w-full bg-blue-400 rounded-t-md hover:bg-blue-500 transition-colors" style={{height: '50%'}}></div>
-              <span className="text-xs font-bold text-gray-500 mt-2">Mar</span>
-            </div>
-            <div className="flex flex-col items-center gap-2 flex-1 group">
-              <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">₹12L</span>
-              <div className="w-full bg-blue-600 rounded-t-md shadow-md hover:bg-blue-700 transition-colors" style={{height: '60%'}}></div>
-              <span className="text-xs font-bold text-gray-500 mt-2">Apr</span>
-            </div>
+            {revenueTrend.map((trend: any, index: number) => {
+               const formatAmt = trend.amount >= 100000 ? `₹${(trend.amount/100000).toFixed(1)}L` : `₹${trend.amount}`;
+               const bg = index === revenueTrend.length - 1 ? 'bg-blue-600 shadow-md hover:bg-blue-700' : 'bg-blue-300 hover:bg-blue-400';
+               return (
+                <div key={index} className="flex flex-col items-center gap-2 flex-1 group">
+                  <span className="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">{formatAmt}</span>
+                  <div className={`w-full rounded-t-md transition-colors ${bg}`} style={{height: trend.height}}></div>
+                  <span className="text-xs font-bold text-gray-500 mt-2">{trend.month}</span>
+                </div>
+               );
+            })}
           </div>
         </div>
 
@@ -153,37 +161,20 @@ export default function SalesReportsPage() {
             <h3 className="font-bold text-gray-800 flex items-center gap-2"><PieChart className="text-purple-600" size={20}/> Sales By Order Type</h3>
           </div>
           <div className="flex-1 flex flex-col justify-center gap-6">
-            
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-sm font-bold text-gray-700">Dine-In</span>
-                <span className="text-sm font-black text-gray-800">55%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-indigo-500 h-3 rounded-full" style={{width: '55%'}}></div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-sm font-bold text-gray-700">Takeaway</span>
-                <span className="text-sm font-black text-gray-800">25%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-purple-500 h-3 rounded-full" style={{width: '25%'}}></div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-sm font-bold text-gray-700">Delivery</span>
-                <span className="text-sm font-black text-gray-800">20%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-pink-500 h-3 rounded-full" style={{width: '20%'}}></div>
-              </div>
-            </div>
-
+            {salesByOrderType.map((typeObj: any, index: number) => {
+              const bgColors = ['bg-indigo-500', 'bg-purple-500', 'bg-pink-500'];
+              return (
+                <div key={index}>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm font-bold text-gray-700">{typeObj.type}</span>
+                    <span className="text-sm font-black text-gray-800">{typeObj.percentage}%</span>
+                  </div>
+                  <div className="w-full bg-gray-100 rounded-full h-3">
+                    <div className={`${bgColors[index % bgColors.length]} h-3 rounded-full`} style={{width: `${typeObj.percentage}%`}}></div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -206,26 +197,13 @@ export default function SalesReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">Chicken Biryani</td>
-                  <td className="p-4 text-right font-bold text-blue-600">1200</td>
-                  <td className="p-4 text-right font-bold text-green-700">₹2,64,000</td>
-                </tr>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">Dosa</td>
-                  <td className="p-4 text-right font-bold text-blue-600">950</td>
-                  <td className="p-4 text-right font-bold text-green-700">₹66,500</td>
-                </tr>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">Paneer Tikka</td>
-                  <td className="p-4 text-right font-bold text-blue-600">620</td>
-                  <td className="p-4 text-right font-bold text-green-700">₹1,24,000</td>
-                </tr>
-                <tr className="hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">Cold Coffee</td>
-                  <td className="p-4 text-right font-bold text-blue-600">450</td>
-                  <td className="p-4 text-right font-bold text-green-700">₹45,000</td>
-                </tr>
+                {topSellingItems.map((item: any, index: number) => (
+                  <tr key={index} className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
+                    <td className="p-4 font-bold text-gray-800">{item.item}</td>
+                    <td className="p-4 text-right font-bold text-blue-600">{item.qty_sold}</td>
+                    <td className="p-4 text-right font-bold text-green-700">₹{item.revenue.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -247,26 +225,13 @@ export default function SalesReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">05-Jun-2026</td>
-                  <td className="p-4 text-right font-bold text-gray-600">320</td>
-                  <td className="p-4 text-right font-bold text-gray-900">₹45,600</td>
-                </tr>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">04-Jun-2026</td>
-                  <td className="p-4 text-right font-bold text-gray-600">298</td>
-                  <td className="p-4 text-right font-bold text-gray-900">₹42,300</td>
-                </tr>
-                <tr className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">03-Jun-2026</td>
-                  <td className="p-4 text-right font-bold text-gray-600">315</td>
-                  <td className="p-4 text-right font-bold text-gray-900">₹44,200</td>
-                </tr>
-                <tr className="hover:bg-blue-50/50 transition-colors">
-                  <td className="p-4 font-bold text-gray-800">02-Jun-2026</td>
-                  <td className="p-4 text-right font-bold text-gray-600">280</td>
-                  <td className="p-4 text-right font-bold text-gray-900">₹39,500</td>
-                </tr>
+                {dailySalesData.map((day: any, index: number) => (
+                  <tr key={index} className="border-b border-gray-50 hover:bg-blue-50/50 transition-colors">
+                    <td className="p-4 font-bold text-gray-800">{day.date}</td>
+                    <td className="p-4 text-right font-bold text-gray-600">{day.orders}</td>
+                    <td className="p-4 text-right font-bold text-gray-900">₹{day.sales.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

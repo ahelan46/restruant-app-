@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "apps.kitchen_display_system",
     "apps.hr",
     "apps.menu",
+    "apps.finance",
+    "apps.delivery",
 ]
 
 if USE_CLOUDINARY and not (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET):
@@ -162,7 +164,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "rest_framework.permissions.AllowAny",
     ],
     "EXCEPTION_HANDLER": "auth_service.exceptions.custom_exception_handler",
 }

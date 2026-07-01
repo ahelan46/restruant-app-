@@ -17,6 +17,20 @@ def user_profile_image_path(instance, filename: str) -> str:
     return f"profile_images/user_{user_id}.{extension}"
 
 
+def restaurant_logo_path(instance, filename: str) -> str:
+    """Store uploaded logos under logos/restaurant_<id>.<ext>."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "png"
+    restaurant_id = instance.pk or "new"
+    return f"logos/restaurant_{restaurant_id}.{extension}"
+
+
+def branch_qr_path(instance, filename: str) -> str:
+    """Store branch QR codes under qrcodes/branch_<id>.<ext>."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "png"
+    branch_id = instance.pk or "new"
+    return f"qrcodes/branch_{branch_id}.{extension}"
+
+
 class Restaurant(models.Model):
     """Restaurant entity for multi-tenant POS features."""
 
@@ -27,6 +41,32 @@ class Restaurant(models.Model):
     email = models.EmailField()
     timezone = models.CharField(max_length=50, default="UTC")
     is_active = models.BooleanField(default=True)
+    
+    # Compliance & Billing
+    gst_number = models.CharField(max_length=32, blank=True)
+    pan_number = models.CharField(max_length=32, blank=True)
+    fssai_license = models.CharField(max_length=32, blank=True)
+    
+    # Banking
+    bank_account_number = models.CharField(max_length=64, blank=True)
+    bank_ifsc_code = models.CharField(max_length=16, blank=True)
+    bank_name = models.CharField(max_length=100, blank=True)
+    
+    # Branding
+    logo = models.ImageField(upload_to=restaurant_logo_path, null=True, blank=True)
+    cuisine_types = models.JSONField(default=list, blank=True)
+    
+    # Subscription Engine
+    class SubscriptionPlan(models.TextChoices):
+        TRIAL = "TRIAL", "TRIAL"
+        BASIC = "BASIC", "BASIC"
+        PRO = "PRO", "PRO"
+        ENTERPRISE = "ENTERPRISE", "ENTERPRISE"
+        
+    subscription_plan = models.CharField(max_length=16, choices=SubscriptionPlan.choices, default=SubscriptionPlan.TRIAL)
+    trial_active = models.BooleanField(default=True)
+    subscription_valid_until = models.DateTimeField(null=True, blank=True)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -47,6 +87,15 @@ class Branch(models.Model):
     phone = models.CharField(max_length=20)
     manager_name = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
+    
+    # Operations
+    business_hours = models.JSONField(default=dict, blank=True)
+    qr_code = models.ImageField(upload_to=branch_qr_path, null=True, blank=True)
+    
+    # Hardware & Integrations
+    printer_ip_address = models.CharField(max_length=64, blank=True)
+    payment_gateway_keys = models.JSONField(default=dict, blank=True)
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -114,6 +163,9 @@ class User(AbstractBaseUser):
     branch_id = models.IntegerField(null=True, blank=True, db_index=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    failed_login_attempts = models.IntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    mfa_enabled = models.BooleanField(default=False)
     profile_image = models.ImageField(upload_to=user_profile_image_path, null=True, blank=True)
     google_picture_url = models.URLField(max_length=512, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)

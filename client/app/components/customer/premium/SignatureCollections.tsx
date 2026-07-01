@@ -1,29 +1,88 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { ChevronRight } from "lucide-react";
-import DishCard from "../DishCard";
+import DishCard, { Dish } from "../DishCard";
+import { httpClient } from "../../../lib/authService";
 
 export default function SignatureCollections() {
-  const collections = [
-    {
-      title: "Premium Biryani Collection",
-      subtitle: "Authentic dum biryanis slow-cooked to perfection",
-      dishes: [
-        { id: 101, name: "Hyderabadi Dum Biryani", price: 299, rating: 4.9, isVeg: false, image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=300&auto=format&fit=crop", description: "Slow-cooked fragrant basmati rice with tender chicken." },
-        { id: 102, name: "Mutton Awadhi Biryani", price: 349, rating: 4.8, isVeg: false, image: "https://images.unsplash.com/photo-1589302168068-964664d93cb0?q=80&w=300&auto=format&fit=crop", description: "Rich, aromatic mutton biryani cooked in Nawabi style." },
-        { id: 103, name: "Saffron Veg Biryani", price: 249, rating: 4.7, isVeg: true, image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc0?q=80&w=300&auto=format&fit=crop", description: "Vegetables slow cooked with saffron infused rice." },
-      ]
-    },
-    {
-      title: "House Specials",
-      subtitle: "Our chef's most proud creations",
-      dishes: [
-        { id: 201, name: "Tandoori Lobster", price: 899, rating: 4.9, isVeg: false, image: "https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=300&auto=format&fit=crop", description: "Whole lobster marinated in secret spices and charcoal grilled." },
-        { id: 202, name: "Truffle Naan", price: 149, rating: 4.8, isVeg: true, image: "https://images.unsplash.com/photo-1606499876798-1e4ce7dbdcf6?q=80&w=300&auto=format&fit=crop", description: "Soft butter naan drizzled with premium truffle oil." },
-        { id: 203, name: "Gold Leaf Kebabs", price: 599, rating: 5.0, isVeg: false, image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?q=80&w=300&auto=format&fit=crop", description: "Melt-in-mouth lamb kebabs adorned with edible gold leaf." },
-      ]
-    }
-  ];
+  const [collections, setCollections] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchCollections = async () => {
+      try {
+        setIsLoading(true);
+        const res = await httpClient.get("/api/menu/items/");
+        
+        // Sort items by price descending to find "Premium" items
+        const allItems = res.data.map((d: any) => ({
+          id: String(d.id),
+          name: d.name,
+          price: parseFloat(d.base_price),
+          rating: 4.8 + (Math.random() * 0.2), // Mock high rating for premium
+          isVeg: d.is_veg,
+          isAvailable: d.is_active,
+          description: d.description || `Signature ${d.name} prepared with secret spices.`,
+          image: "https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=300&auto=format&fit=crop"
+        })).sort((a: any, b: any) => b.price - a.price);
+
+        // Group into collections
+        const premiumDishes = allItems.slice(0, 3);
+        const houseSpecials = allItems.slice(3, 6);
+
+        const dynamicCollections = [];
+        
+        if (premiumDishes.length > 0) {
+           dynamicCollections.push({
+             title: "Premium Collection",
+             subtitle: "Our highest quality and most sought-after creations",
+             dishes: premiumDishes
+           });
+        }
+        
+        if (houseSpecials.length > 0) {
+           dynamicCollections.push({
+             title: "House Specials",
+             subtitle: "Our chef's most proud signature dishes",
+             dishes: houseSpecials
+           });
+        }
+
+        setCollections(dynamicCollections);
+      } catch (error) {
+        console.error("Failed to fetch collections:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchCollections();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="w-full px-4 md:px-8 py-12">
+        <div className="space-y-16">
+          <div>
+             <div className="flex items-end justify-between mb-8 border-b border-gray-900 pb-4">
+               <div>
+                 <div className="w-48 h-8 bg-gray-800 rounded animate-pulse mb-2"></div>
+                 <div className="w-64 h-4 bg-gray-800 rounded animate-pulse"></div>
+               </div>
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+               {[...Array(3)].map((_, i) => (
+                 <div key={i} className="h-48 bg-gray-800 rounded-xl animate-pulse" />
+               ))}
+             </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (collections.length === 0) return null;
 
   return (
     <div className="w-full px-4 md:px-8 py-12">
@@ -41,7 +100,7 @@ export default function SignatureCollections() {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {collection.dishes.map(dish => (
+              {collection.dishes.map((dish: Dish) => (
                 <DishCard key={dish.id} dish={dish} />
               ))}
             </div>

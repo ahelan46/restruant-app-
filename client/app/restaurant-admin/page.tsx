@@ -69,7 +69,7 @@ export default function RestaurantAdminDashboard() {
             <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/20">
               <Activity className="text-white" size={20} />
             </div>
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Manager Dashboard</h1>
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Admin Dashboard</h1>
           </div>
           <p className="text-slate-500 font-medium ml-13">Welcome back. Here's a live overview of your restaurant's performance.</p>
         </div>

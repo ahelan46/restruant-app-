@@ -44,6 +44,8 @@ const getStatusIndicator = (status: string) => {
 export default function TablesPage() {
   const [selectedTable, setSelectedTable] = useState<any | null>(null);
   const [isReserveModalOpen, setIsReserveModalOpen] = useState(false);
+  const [isAddTableModalOpen, setIsAddTableModalOpen] = useState(false);
+
 
   const availableCount = tables.filter(t => t.status === "available").length;
   const occupiedCount = tables.filter(t => t.status === "occupied").length;
@@ -83,12 +85,20 @@ export default function TablesPage() {
             </div>
           </div>
         </div>
-        <button 
-          onClick={() => setIsReserveModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors"
-        >
-          Reserve Table
-        </button>
+        <div className="flex gap-2">
+          <button 
+            onClick={() => setIsAddTableModalOpen(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors"
+          >
+            Add Table
+          </button>
+          <button 
+            onClick={() => setIsReserveModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors"
+          >
+            Reserve Table
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-6 relative flex-1">
@@ -269,6 +279,68 @@ export default function TablesPage() {
               </button>
               <button className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
                 Confirm Reservation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Table Modal */}
+      {isAddTableModalOpen && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-fade-in-up">
+            <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+              <h2 className="text-lg font-bold text-gray-800">Add New Table</h2>
+              <button onClick={() => setIsAddTableModalOpen(false)} className="p-1 hover:bg-gray-200 rounded-full text-gray-500">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Table Number</label>
+                <div className="relative">
+                  <input type="text" className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" placeholder="e.g. T14" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Floor Section</label>
+                  <div className="relative">
+                    <input type="text" className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" placeholder="e.g. 1st Floor" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Type (A/C)</label>
+                  <select className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm bg-white">
+                    <option value="true">A/C</option>
+                    <option value="false">Non A/C</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Default Duration</label>
+                  <div className="relative">
+                    <input type="number" defaultValue="60" className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+                    <span className="absolute right-3 top-2.5 text-gray-400 text-xs">mins</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Overtime Rate</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-2.5 text-gray-400 text-sm">₹</span>
+                    <input type="number" step="0.5" defaultValue="5.00" className="w-full pl-7 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+                    <span className="absolute right-3 top-2.5 text-gray-400 text-xs">/min</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="p-5 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+              <button onClick={() => setIsAddTableModalOpen(false)} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded-lg transition-colors">
+                Cancel
+              </button>
+              <button className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors shadow-sm">
+                Save Table
               </button>
             </div>
           </div>

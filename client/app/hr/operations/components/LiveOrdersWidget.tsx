@@ -29,7 +29,7 @@ export default function LiveOrdersWidget({ orders }: { orders: any[] }) {
       </div>
       
       <div className="flex-1 overflow-auto custom-scrollbar">
-        <table className="w-full text-left border-collapse min-w-[700px]">
+        <table className="w-full text-left border-collapse min-w-[1000px]">
           <thead>
             <tr className="text-xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-200">
               <th className="pb-4 pl-4">Order ID</th>

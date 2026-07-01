@@ -34,16 +34,20 @@ export interface OperationsData {
     preparing: Array<{ id: string; name: string; qty: number; time: string }>;
     ready: Array<{ id: string; name: string; qty: number; time: string }>;
   };
-  reservations: Array<{
-    id: number;
-    name: string;
-    pax: string;
-    time: string;
-    status: string;
-  }>;
+  reservations: Array<any>;
 }
 
 export const fetchOperationsData = async (): Promise<OperationsData> => {
-  const response = await httpClient.get("/api/operations/live/");
-  return response.data;
+  const [opsRes, resRes] = await Promise.all([
+    httpClient.get("/api/operations/live/"),
+    httpClient.get("/api/reservations/").catch(() => ({ data: [] }))
+  ]);
+  const data = opsRes.data;
+  if (resRes.data) {
+    const resResults = resRes.data.results || resRes.data;
+    if (Array.isArray(resResults)) {
+      data.reservations = resResults;
+    }
+  }
+  return data;
 };

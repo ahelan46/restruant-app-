@@ -19,7 +19,7 @@ export default function CategoryPage() {
     setCategoryName(formattedName);
 
     const loadDishes = () => {
-      const saved = localStorage.getItem("adminDishes_v2");
+      const saved = localStorage.getItem("adminDishes_v3");
       if (saved) {
         const parsed = JSON.parse(saved);
         // Filter by the requested category (case insensitive)
@@ -43,7 +43,7 @@ export default function CategoryPage() {
     loadDishes();
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "adminDishes_v2") loadDishes();
+      if (e.key === "adminDishes_v3") loadDishes();
     };
 
     window.addEventListener("storage", handleStorage);

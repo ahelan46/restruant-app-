@@ -111,6 +111,30 @@ class RestaurantRegisterSerializer(serializers.Serializer):
         return value
 
 
+class OnboardingComplianceSerializer(serializers.Serializer):
+    """Validate compliance details (Step 2)."""
+    gst_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    pan_number = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    fssai_license = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    bank_account_number = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    bank_ifsc_code = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    bank_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    logo = serializers.ImageField(required=False)
+
+class OnboardingBranchSetupSerializer(serializers.Serializer):
+    """Validate first branch setup (Step 3)."""
+    branch_name = serializers.CharField(max_length=255)
+    address = serializers.CharField()
+    phone = serializers.CharField(max_length=20)
+    manager_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    business_hours = serializers.JSONField(required=False, default=dict)
+
+class OnboardingHardwareSetupSerializer(serializers.Serializer):
+    """Validate hardware and payment integrations (Step 4)."""
+    branch_id = serializers.UUIDField()
+    printer_ip_address = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    payment_gateway_keys = serializers.JSONField(required=False, default=dict)
+
 class EmailLoginSerializer(serializers.Serializer):
     """Validate email login input."""
 
@@ -145,6 +169,26 @@ class OtpVerifySerializer(serializers.Serializer):
     device_id = serializers.CharField(max_length=255)
     device_type = serializers.ChoiceField(choices=UserSession.DeviceType.choices)
     ip_address = serializers.IPAddressField()
+
+
+class MfaVerifySerializer(serializers.Serializer):
+    """Validate MFA verification requests."""
+
+    user_id = serializers.IntegerField()
+    mfa_token = serializers.CharField(max_length=255)
+    otp = serializers.CharField(max_length=6)
+    device_id = serializers.CharField(max_length=255)
+    device_type = serializers.ChoiceField(choices=UserSession.DeviceType.choices)
+    ip_address = serializers.IPAddressField()
+
+
+class BiometricLoginSerializer(serializers.Serializer):
+    """Validate biometric fast-login input."""
+
+    device_id = serializers.CharField(max_length=255)
+    device_type = serializers.ChoiceField(choices=UserSession.DeviceType.choices)
+    ip_address = serializers.IPAddressField()
+    biometric_signature = serializers.CharField()
 
 
 class TokenRefreshSerializer(serializers.Serializer):

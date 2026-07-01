@@ -24,8 +24,12 @@ interface DishCardProps {
 }
 
 export default function DishCard({ dish }: DishCardProps) {
-  const { addToCart } = useCart();
+  const { addToCart, cartItems } = useCart();
   const [isAdding, setIsAdding] = useState(false);
+
+  const cartItem = cartItems.find((i) => i.id === String(dish.id));
+  const cartQuantity = cartItem ? cartItem.quantity : 0;
+  const displayStock = dish.stock !== undefined ? dish.stock - cartQuantity : undefined;
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -36,12 +40,12 @@ export default function DishCard({ dish }: DishCardProps) {
       name: dish.name,
       price: dish.price,
     });
-    toast.success(`Added ${dish.name} to cart`);
-    setTimeout(() => setIsAdding(false), 500);
+    // Remove individual toast to avoid spam when clicking multiple times, CartContext already toasts.
+    setTimeout(() => setIsAdding(false), 300);
   };
 
   const imageSrc = dish.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=300&auto=format&fit=crop";
-  const isAvailable = dish.isAvailable !== false;
+  const isAvailable = dish.isAvailable !== false && (displayStock === undefined || displayStock > 0);
 
   return (
     <Link href={`/dish/${dish.id}`} className="flex bg-gray-900 rounded-2xl p-3 shadow-md border border-gray-800 gap-4 hover:shadow-[0_0_15px_rgba(217,119,6,0.15)] hover:border-amber-500/30 transition-all relative">
@@ -72,9 +76,9 @@ export default function DishCard({ dish }: DishCardProps) {
       <div className="w-32 h-32 flex-shrink-0 relative">
         <div className="w-full h-28 rounded-xl overflow-hidden bg-gray-800 border border-gray-800 relative">
           <img src={imageSrc} alt={dish.name} className="w-full h-full object-cover" />
-          {dish.stock !== undefined && dish.stock > 0 && (
+          {displayStock !== undefined && displayStock >= 0 && dish.stock !== undefined && dish.stock > 0 && (
             <div className="absolute top-1.5 right-1.5 bg-black/80 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-lg border border-white/10">
-              {dish.stock} Left
+              {displayStock} Left
             </div>
           )}
         </div>

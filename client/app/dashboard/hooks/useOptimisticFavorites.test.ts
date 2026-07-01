@@ -31,7 +31,7 @@ describe("useOptimisticFavorites", () => {
     
     const { result } = renderHook(() => useOptimisticFavorites());
     
-    let promise;
+    let promise: Promise<any>;
     act(() => {
       promise = result.current.toggleFavorite("r1");
     });
@@ -54,7 +54,7 @@ describe("useOptimisticFavorites", () => {
     
     const { result } = renderHook(() => useOptimisticFavorites());
     
-    let promise;
+    let promise: Promise<any>;
     act(() => {
       promise = result.current.toggleFavorite("r1");
     });

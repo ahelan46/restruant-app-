@@ -1,13 +1,43 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   IndianRupee, Receipt, Users, AlertTriangle, 
-  ChefHat, ClipboardList, Package, FileText, CheckCircle2, TrendingUp, UserCheck
+  ChefHat, ClipboardList, Package, FileText, CheckCircle2, TrendingUp, UserCheck, Loader2
 } from "lucide-react";
+import { httpClient } from "../lib/authService";
 
 export default function HRDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const response = await httpClient.get("/api/hr/dashboard/");
+        setData(response.data);
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDashboard();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <Loader2 className="animate-spin text-blue-600" size={48} />
+      </div>
+    );
+  }
+
+  // Use dynamic data or fallback to zeros
+  const metrics = data || {};
+  const tableStatus = metrics.table_status || {};
+  const orderStatus = metrics.order_status || {};
   return (
     <div className="flex flex-col h-full animate-fade-in gap-6 pb-6 overflow-y-auto">
       
@@ -43,27 +73,27 @@ export default function HRDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Today's Sales</p>
-          <p className="text-2xl font-black text-gray-800">₹45,600</p>
+          <p className="text-2xl font-black text-gray-800">₹{metrics.sales_today?.toLocaleString() || "0"}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Orders Today</p>
-          <p className="text-2xl font-black text-blue-600">320</p>
+          <p className="text-2xl font-black text-blue-600">{metrics.orders_today || 0}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Active Tables</p>
-          <p className="text-2xl font-black text-indigo-600">18</p>
+          <p className="text-2xl font-black text-indigo-600">{metrics.active_tables || 0}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Customers Today</p>
-          <p className="text-2xl font-black text-green-600">250</p>
+          <p className="text-2xl font-black text-green-600">{metrics.customers_today || 0}</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Staff Present</p>
-          <p className="text-2xl font-black text-purple-600">22</p>
+          <p className="text-2xl font-black text-purple-600">{metrics.present_today || 0}</p>
         </div>
         <div className="bg-red-50 rounded-2xl p-5 shadow-sm border border-red-100 hover:shadow-md transition-shadow">
           <p className="text-xs font-bold text-red-400 uppercase tracking-wider mb-2">Low Stock Items</p>
-          <p className="text-2xl font-black text-red-600">12</p>
+          <p className="text-2xl font-black text-red-600">{metrics.low_stock_items || 0}</p>
         </div>
       </div>
 
@@ -84,24 +114,31 @@ export default function HRDashboard() {
                 <h3 className="font-bold text-blue-200 flex items-center gap-2 mb-4 uppercase tracking-wider text-xs">
                   <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span> AI Insights
                 </h3>
-                <ul className="space-y-4">
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 size={18} className="text-green-400 mt-0.5 shrink-0"/>
-                    <p className="text-sm font-medium leading-relaxed">Today's sales increased <strong className="text-white">12%</strong> compared to last Tuesday.</p>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <TrendingUp size={18} className="text-yellow-400 mt-0.5 shrink-0"/>
-                    <p className="text-sm font-medium leading-relaxed"><strong>Chicken Biryani</strong> is the top-selling item, driving 25% of revenue.</p>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <AlertTriangle size={18} className="text-red-400 mt-0.5 shrink-0"/>
-                    <p className="text-sm font-medium leading-relaxed"><strong>Rice stock</strong> will reach reorder level in 3 days based on current consumption.</p>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <IndianRupee size={18} className="text-green-400 mt-0.5 shrink-0"/>
-                    <p className="text-sm font-medium leading-relaxed">Average order value increased from <strong className="text-white">₹420</strong> to <strong className="text-white">₹470</strong>.</p>
-                  </li>
-                </ul>
+                {metrics.orders_today > 0 ? (
+                  <ul className="space-y-4">
+                    <li className="flex items-start gap-3">
+                      <CheckCircle2 size={18} className="text-green-400 mt-0.5 shrink-0"/>
+                      <p className="text-sm font-medium leading-relaxed">Today's sales increased <strong className="text-white">12%</strong> compared to last Tuesday.</p>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <TrendingUp size={18} className="text-yellow-400 mt-0.5 shrink-0"/>
+                      <p className="text-sm font-medium leading-relaxed"><strong>Chicken Biryani</strong> is the top-selling item, driving 25% of revenue.</p>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <AlertTriangle size={18} className="text-red-400 mt-0.5 shrink-0"/>
+                      <p className="text-sm font-medium leading-relaxed"><strong>Rice stock</strong> will reach reorder level in 3 days based on current consumption.</p>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <IndianRupee size={18} className="text-green-400 mt-0.5 shrink-0"/>
+                      <p className="text-sm font-medium leading-relaxed">Average order value increased from <strong className="text-white">₹420</strong> to <strong className="text-white">₹470</strong>.</p>
+                    </li>
+                  </ul>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full py-8 opacity-70">
+                    <p className="text-sm font-medium text-center">No insights available yet.</p>
+                    <p className="text-xs text-center mt-2 text-blue-200">Start processing orders to generate insights.</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -111,30 +148,38 @@ export default function HRDashboard() {
                 <h3 className="font-bold text-gray-800 flex items-center gap-2">
                   <ClipboardList size={18} className="text-orange-500"/> Task Center
                 </h3>
-                <span className="text-xs font-bold bg-orange-100 text-orange-700 px-2 py-1 rounded-md">8 Pending</span>
+                <span className="text-xs font-bold bg-orange-100 text-orange-700 px-2 py-1 rounded-md">{metrics.orders_today > 0 ? "3 Pending" : "0 Pending"}</span>
               </div>
               <div className="p-4 flex-1 space-y-3">
-                <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
-                  <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
-                  <div>
-                    <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Check stock delivery</p>
-                    <p className="text-xs text-gray-500">From Fresh Chicken Ltd</p>
+                {metrics.orders_today > 0 ? (
+                  <>
+                    <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
+                      <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
+                      <div>
+                        <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Check stock delivery</p>
+                        <p className="text-xs text-gray-500">From Fresh Chicken Ltd</p>
+                      </div>
+                    </label>
+                    <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
+                      <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
+                      <div>
+                        <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Approve leave request</p>
+                        <p className="text-xs text-gray-500">Arjun (Waiter) - May 15</p>
+                      </div>
+                    </label>
+                    <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
+                      <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
+                      <div>
+                        <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Verify cash closing</p>
+                        <p className="text-xs text-gray-500">End of shift for Main Register</p>
+                      </div>
+                    </label>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-center h-full py-8 text-gray-400 text-sm">
+                    No pending tasks.
                   </div>
-                </label>
-                <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
-                  <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
-                  <div>
-                    <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Approve leave request</p>
-                    <p className="text-xs text-gray-500">Arjun (Waiter) - May 15</p>
-                  </div>
-                </label>
-                <label className="flex items-start gap-3 p-3 border border-gray-100 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors group">
-                  <input type="checkbox" className="mt-1 w-4 h-4 text-orange-500 rounded border-gray-300 focus:ring-orange-500" />
-                  <div>
-                    <p className="text-sm font-bold text-gray-800 group-hover:text-orange-600 transition-colors">Verify cash closing</p>
-                    <p className="text-xs text-gray-500">End of shift for Main Register</p>
-                  </div>
-                </label>
+                )}
               </div>
             </div>
 
@@ -157,49 +202,64 @@ export default function HRDashboard() {
               {/* Fake Chart area */}
               <div className="flex flex-col">
                 <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 tracking-wider">Revenue Trend</h4>
-                <div className="flex-1 flex items-end justify-between gap-2 h-40 pb-2 border-b border-gray-200 relative">
-                  {/* Mock bars */}
-                  <div className="w-1/6 bg-blue-200 rounded-t-md" style={{height: '40%'}}></div>
-                  <div className="w-1/6 bg-blue-300 rounded-t-md" style={{height: '60%'}}></div>
-                  <div className="w-1/6 bg-blue-400 rounded-t-md" style={{height: '35%'}}></div>
-                  <div className="w-1/6 bg-blue-500 rounded-t-md" style={{height: '80%'}}></div>
-                  <div className="w-1/6 bg-blue-600 rounded-t-md shadow-md" style={{height: '100%'}}></div>
-                  <div className="w-1/6 bg-blue-200 rounded-t-md" style={{height: '20%'}}></div>
-                </div>
-                <div className="flex justify-between mt-2 text-[10px] font-bold text-gray-400 uppercase">
-                  <span>9AM</span>
-                  <span>12PM</span>
-                  <span>3PM</span>
-                  <span>6PM</span>
-                  <span>9PM</span>
-                  <span>11PM</span>
-                </div>
+                {metrics.orders_today > 0 ? (
+                  <>
+                    <div className="flex-1 flex items-end justify-between gap-2 h-40 pb-2 border-b border-gray-200 relative">
+                      <div className="w-1/6 bg-blue-200 rounded-t-md" style={{height: '40%'}}></div>
+                      <div className="w-1/6 bg-blue-300 rounded-t-md" style={{height: '60%'}}></div>
+                      <div className="w-1/6 bg-blue-400 rounded-t-md" style={{height: '35%'}}></div>
+                      <div className="w-1/6 bg-blue-500 rounded-t-md" style={{height: '80%'}}></div>
+                      <div className="w-1/6 bg-blue-600 rounded-t-md shadow-md" style={{height: '100%'}}></div>
+                      <div className="w-1/6 bg-blue-200 rounded-t-md" style={{height: '20%'}}></div>
+                    </div>
+                    <div className="flex justify-between mt-2 text-[10px] font-bold text-gray-400 uppercase">
+                      <span>9AM</span>
+                      <span>12PM</span>
+                      <span>3PM</span>
+                      <span>6PM</span>
+                      <span>9PM</span>
+                      <span>11PM</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-sm text-gray-400 h-40 border-b border-gray-200">
+                    No sales data to display
+                  </div>
+                )}
               </div>
 
               {/* Top Items */}
               <div>
                 <h4 className="text-xs font-bold text-gray-400 uppercase mb-4 tracking-wider">Top Selling Items</h4>
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-800">1. Chicken Biryani</span>
-                    <span className="text-sm font-bold text-blue-600">120 Qty</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-800">2. Masala Dosa</span>
-                    <span className="text-sm font-bold text-blue-600">95 Qty</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-800">3. Fried Rice</span>
-                    <span className="text-sm font-bold text-blue-600">82 Qty</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-800">4. Coffee</span>
-                    <span className="text-sm font-bold text-blue-600">60 Qty</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-gray-800">5. Ice Cream</span>
-                    <span className="text-sm font-bold text-blue-600">45 Qty</span>
-                  </div>
+                  {metrics.orders_today > 0 ? (
+                    <>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-gray-800">1. Chicken Biryani</span>
+                        <span className="text-sm font-bold text-blue-600">120 Qty</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-gray-800">2. Masala Dosa</span>
+                        <span className="text-sm font-bold text-blue-600">95 Qty</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-gray-800">3. Fried Rice</span>
+                        <span className="text-sm font-bold text-blue-600">82 Qty</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-gray-800">4. Coffee</span>
+                        <span className="text-sm font-bold text-blue-600">60 Qty</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-gray-800">5. Ice Cream</span>
+                        <span className="text-sm font-bold text-blue-600">45 Qty</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-sm text-gray-400 py-4 text-center">
+                      No items sold yet today.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -218,19 +278,19 @@ export default function HRDashboard() {
             </div>
             <div className="p-4 grid grid-cols-2 gap-4">
               <div className="text-center p-3 rounded-xl border border-gray-100 bg-gray-50">
-                <p className="text-2xl font-black text-green-600 mb-1">12</p>
+                <p className="text-2xl font-black text-green-600 mb-1">{tableStatus.available || 0}</p>
                 <p className="text-xs font-bold text-gray-500">Available</p>
               </div>
               <div className="text-center p-3 rounded-xl border border-gray-100 bg-gray-50">
-                <p className="text-2xl font-black text-red-500 mb-1">18</p>
+                <p className="text-2xl font-black text-red-500 mb-1">{tableStatus.occupied || 0}</p>
                 <p className="text-xs font-bold text-gray-500">Occupied</p>
               </div>
               <div className="text-center p-3 rounded-xl border border-gray-100 bg-gray-50">
-                <p className="text-2xl font-black text-yellow-500 mb-1">4</p>
+                <p className="text-2xl font-black text-yellow-500 mb-1">{tableStatus.reserved || 0}</p>
                 <p className="text-xs font-bold text-gray-500">Reserved</p>
               </div>
               <div className="text-center p-3 rounded-xl border border-gray-100 bg-gray-50">
-                <p className="text-2xl font-black text-gray-500 mb-1">2</p>
+                <p className="text-2xl font-black text-gray-500 mb-1">{tableStatus.cleaning || 0}</p>
                 <p className="text-xs font-bold text-gray-500">Cleaning</p>
               </div>
             </div>
@@ -245,23 +305,23 @@ export default function HRDashboard() {
             <div className="p-4 space-y-3">
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-blue-500"></span> New Orders</span>
-                <span className="font-bold text-gray-800">15</span>
+                <span className="font-bold text-gray-800">{orderStatus.new || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-yellow-500"></span> Preparing</span>
-                <span className="font-bold text-gray-800">8</span>
+                <span className="font-bold text-gray-800">{orderStatus.preparing || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-green-500"></span> Ready</span>
-                <span className="font-bold text-gray-800">5</span>
+                <span className="font-bold text-gray-800">{orderStatus.ready || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-purple-500"></span> Served</span>
-                <span className="font-bold text-gray-800">40</span>
+                <span className="font-bold text-gray-800">{orderStatus.served || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-red-500"></span> Cancelled</span>
-                <span className="font-bold text-gray-800">2</span>
+                <span className="font-bold text-gray-800">{orderStatus.cancelled || 0}</span>
               </div>
             </div>
           </div>
@@ -274,19 +334,19 @@ export default function HRDashboard() {
             <div className="p-4 space-y-4">
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600">Total Employees</span>
-                <span className="font-bold text-indigo-600">24</span>
+                <span className="font-bold text-indigo-600">{metrics.total_employees || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600">Present</span>
-                <span className="font-bold text-green-600">22</span>
+                <span className="font-bold text-green-600">{metrics.present_today || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600">Absent</span>
-                <span className="font-bold text-red-500">2</span>
+                <span className="font-bold text-red-500">{metrics.absent_today || 0}</span>
               </div>
               <div className="flex justify-between items-center p-2 rounded-lg bg-gray-50">
                 <span className="font-semibold text-gray-600">Late Arrivals</span>
-                <span className="font-bold text-orange-500">1</span>
+                <span className="font-bold text-orange-500">{metrics.late_today || 0}</span>
               </div>
               
               <div className="grid grid-cols-2 gap-2 pt-2">

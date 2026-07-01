@@ -43,6 +43,12 @@ class UserNotFound(NotFound):
     default_code = "user_not_found"
 
 
+class AccountLocked(AuthenticationFailed):
+    status_code = 403
+    default_detail = "Account is locked due to multiple failed login attempts"
+    default_code = "account_locked"
+
+
 def custom_exception_handler(exc, context):
     """Normalize API exceptions into consistent message objects."""
 
@@ -53,7 +59,7 @@ def custom_exception_handler(exc, context):
     if isinstance(exc, ValidationError):
         return response
 
-    if isinstance(exc, (OTPExpired, InvalidOTP, TokenExpired, InvalidToken, InvalidCredentials, OAuthError, UserNotFound, AuthenticationFailed, NotFound, APIException)):
+    if isinstance(exc, (OTPExpired, InvalidOTP, TokenExpired, InvalidToken, InvalidCredentials, OAuthError, UserNotFound, AccountLocked, AuthenticationFailed, NotFound, APIException)):
         detail = response.data.get("detail") if isinstance(response.data, dict) else response.data
         return Response({"message": detail}, status=response.status_code)
 

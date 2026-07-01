@@ -53,7 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const getDishStock = (id: string): number | null => {
     try {
-      const saved = localStorage.getItem("adminDishes_v2");
+      const saved = localStorage.getItem("adminDishes_v3");
       if (saved) {
         const dishes = JSON.parse(saved);
         const dish = dishes.find((d: any) => String(d.id) === id);

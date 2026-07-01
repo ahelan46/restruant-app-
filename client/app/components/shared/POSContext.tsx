@@ -40,7 +40,37 @@ interface POSContextType {
 const POSContext = createContext<POSContextType | undefined>(undefined);
 
 export function POSProvider({ children }: { children: ReactNode }) {
- const [orders, setOrders] = useState<WaiterOrder[]>([]);
+ const [orders, setOrders] = useState<WaiterOrder[]>([
+    {
+      orderId: "ORD-1023",
+      tableNumber: "T3",
+      items: [
+        { id: "1", name: "Paneer Butter Masala", price: 250 },
+        { id: "2", name: "Garlic Naan x2", price: 120 }
+      ],
+      status: "Pending",
+      timestamp: new Date(Date.now() - 1000 * 60 * 15) // 15 mins ago
+    },
+    {
+      orderId: "ORD-1024",
+      tableNumber: "T3",
+      items: [
+        { id: "3", name: "Mango Lassi", price: 80 }
+      ],
+      status: "Cooked",
+      timestamp: new Date(Date.now() - 1000 * 60 * 5) // 5 mins ago
+    },
+    {
+      orderId: "ORD-1025",
+      tableNumber: "T7",
+      items: [
+        { id: "4", name: "Crispy Masala Dosa", price: 70 },
+        { id: "5", name: "Filter Coffee", price: 40 }
+      ],
+      status: "Pending",
+      timestamp: new Date(Date.now() - 1000 * 60 * 2) // 2 mins ago
+    }
+  ]);
  const [orderHistory, setOrderHistory] = useState<WaiterOrder[]>([]);
  const [bills, setBills] = useState<Bill[]>([]);
 

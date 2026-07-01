@@ -21,7 +21,7 @@ export default function ReservationsPage() {
 
   return (
     <div className="flex flex-col min-h-[calc(100vh-80px)] bg-slate-50 text-slate-900 animate-fade-in pb-8">
-      <div className="flex-1 max-w-7xl mx-auto w-full pt-6 px-4">
+      <div className="flex-1 w-full pt-6 px-4 md:px-8">
         <ReservationsWidget reservations={reservations} />
       </div>
     </div>

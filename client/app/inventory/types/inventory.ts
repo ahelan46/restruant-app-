@@ -4,7 +4,10 @@ export interface Supplier {
  contact_person: string;
  mobile: string;
  email: string;
+ address: string;
+ category?: string;
  gst_number?: string;
+ items_supplied?: string;
  is_active: boolean;
 }
 

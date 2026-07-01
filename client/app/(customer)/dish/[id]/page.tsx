@@ -10,19 +10,24 @@ import { httpClient } from "../../../lib/authService";
 export default function DishDetailsPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
   const unwrappedParams: any = params instanceof Promise ? React.use(params) : params;
   const dishId = unwrappedParams.id;
-  
-  const { addToCart } = useCart();
+
+  const { addToCart, cartItems } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const [dish, setDish] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  const cartItem = cartItems.find((i: any) => i.id === String(dishId));
+  const cartQuantity = cartItem ? cartItem.quantity : 0;
+  const displayStock = dish && dish.stock !== undefined ? dish.stock - cartQuantity : undefined;
+  const isAvailable = dish && dish.isAvailable !== false && (displayStock === undefined || displayStock > 0);
+
   useEffect(() => {
     const fetchDishDetails = async () => {
       try {
         // Fetch base dish from local storage
-        const saved = localStorage.getItem("adminDishes_v2");
+        const saved = localStorage.getItem("adminDishes_v3");
         let foundDish: any = null;
         if (saved) {
           const parsed = JSON.parse(saved);
@@ -37,7 +42,7 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
         // Fetch modifiers
         const res = await httpClient.get("/api/menu/modifier-groups/");
         const groups = res.data || [];
-        
+
         // Find modifier options that apply to this dish
         const applicableAddons: any[] = [];
         groups.forEach((group: any) => {
@@ -85,7 +90,7 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
     fetchDishDetails();
 
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "adminDishes_v2") fetchDishDetails();
+      if (e.key === "adminDishes_v3") fetchDishDetails();
     };
 
     window.addEventListener("storage", handleStorage);
@@ -102,51 +107,49 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
   }
 
   if (!dish) {
-    return (
-      <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center text-white">
-        <h2 className="text-2xl font-bold mb-4">Dish not found</h2>
-        <Link href="/" className="px-6 py-2 bg-amber-500 text-gray-950 rounded-full font-bold">Return Home</Link>
-      </div>
-    );
+    return <div className="min-h-screen bg-gray-950 flex items-center justify-center text-white">Dish not found</div>;
   }
 
-  const toggleAddon = (addonId: string) => {
-    setSelectedAddons((prev) => 
-      prev.includes(addonId) ? prev.filter((id) => id !== addonId) : [...prev, addonId]
+  const toggleAddon = (id: string) => {
+    setSelectedAddons(prev =>
+      prev.includes(id) ? prev.filter(a => a !== id) : [...prev, id]
     );
   };
 
-  const totalAddonsPrice = selectedAddons.reduce((sum, addonId) => {
-    const addon = dish.addons.find((a: any) => a.id === addonId);
-    return sum + (addon?.price || 0);
+  const addonTotal = selectedAddons.reduce((sum, id) => {
+    const addon = dish.addons.find((a: any) => a.id === id);
+    return sum + (addon ? addon.price : 0);
   }, 0);
 
-  const finalPrice = (dish.price + totalAddonsPrice) * quantity;
+  const finalPrice = (dish.price + addonTotal) * quantity;
 
   const handleAddToCart = () => {
     setIsAdding(true);
-    // Real implementation would pass addons & quantity properly if supported by CartContext
-    // Right now CartContext just uses `addToCart(item)`, we'll just add it `quantity` times
-    for(let i=0; i<quantity; i++) {
+    const selectedAddonNames = selectedAddons.map(id => dish.addons.find((a: any) => a.id === id)?.name).filter(Boolean);
+
+    for (let i = 0; i < quantity; i++) {
       addToCart({
         id: String(dish.id),
-        name: `${dish.name}${selectedAddons.length > 0 ? " (Customized)" : ""}`,
-        price: dish.price + totalAddonsPrice,
+        name: dish.name,
+        price: dish.price + addonTotal, // Include addon price
       });
     }
-    toast.success(`Added ${quantity} ${dish.name} to cart`);
-    setTimeout(() => setIsAdding(false), 500);
+
+    // Reset quantity after adding
+    setQuantity(1);
+    
+    setTimeout(() => setIsAdding(false), 300);
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-200 pb-24">
+    <div className="min-h-screen bg-gray-950 pb-28">
       {/* Header Image */}
-      <div className="relative w-full h-[40vh] md:h-[50vh]">
-        <img src={dish.image} alt={dish.name} className="w-full h-full object-cover" />
+      <div className="h-64 md:h-80 w-full relative">
+        <img src={dish.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=1200&auto=format&fit=crop"} alt={dish.name} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/40 to-transparent" />
         
-        {/* Top Nav */}
-        <div className="absolute top-0 left-0 w-full p-4 flex justify-between items-center z-10">
+        {/* Top bar */}
+        <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10">
           <Link href="/" className="w-10 h-10 rounded-full bg-gray-950/50 backdrop-blur flex items-center justify-center text-white hover:bg-gray-800 transition">
             <ChevronLeft className="w-6 h-6" />
           </Link>
@@ -174,13 +177,13 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
             <span className="text-gray-400 text-sm">({dish.reviews} ratings)</span>
             <span className="text-gray-400 text-sm ml-auto">{dish.prepTime}</span>
           </div>
-          
+
           <h1 className="text-2xl md:text-3xl font-serif font-bold text-white mb-2">{dish.name}</h1>
           <div className="flex items-center justify-between mb-4">
             <p className="text-xl font-bold text-amber-400">₹{dish.price}</p>
-            {dish.stock !== undefined && dish.stock > 0 && (
+            {displayStock !== undefined && displayStock > 0 && (
               <span className="px-3 py-1 bg-amber-500/10 text-amber-500 text-sm font-bold rounded-full border border-amber-500/20">
-                Only {dish.stock} left
+                Only {displayStock} left
               </span>
             )}
           </div>
@@ -215,8 +218,8 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
           <div className="bg-gray-900 rounded-2xl p-5 border border-gray-800">
             <h3 className="text-lg font-bold text-white mb-3">Allergens</h3>
             <div className="flex flex-wrap gap-2">
-              {dish.allergens.map(allergen => (
-                <span key={allergen} className="px-3 py-1.5 bg-red-500/10 text-red-400 text-sm rounded-lg border border-red-500/20 font-medium">
+              {dish.allergens.map((allergen: string) => (
+                <span key={allergen} className="px-3 py-1.5 bg-red-500/10 text-red-400 text-sm font-semibold rounded-full border border-red-500/20 shadow-sm">
                   {allergen}
                 </span>
               ))}
@@ -228,20 +231,18 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
         <div className="bg-gray-900 rounded-2xl p-6 border border-gray-800 mb-6">
           <h3 className="text-xl font-serif font-bold text-white mb-4">Add-ons</h3>
           <div className="space-y-3">
-            {dish.addons.map(addon => {
+            {dish.addons.map((addon: any) => {
               const isSelected = selectedAddons.includes(addon.id);
               return (
-                <div 
-                  key={addon.id} 
+                <div
+                  key={addon.id}
                   onClick={() => toggleAddon(addon.id)}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-colors ${
-                    isSelected ? 'border-amber-500 bg-amber-500/5' : 'border-gray-800 bg-gray-950 hover:border-gray-700'
-                  }`}
+                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-colors ${isSelected ? 'border-amber-500 bg-amber-500/5' : 'border-gray-800 bg-gray-950 hover:border-gray-700'
+                    }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                      isSelected ? 'bg-amber-500 border-amber-500' : 'border-gray-600'
-                    }`}>
+                    <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${isSelected ? 'bg-amber-500 border-amber-500' : 'border-gray-600'
+                      }`}>
                       {isSelected && <Star className="w-3 h-3 text-gray-950 fill-current" />}
                     </div>
                     <span className="text-gray-300">{addon.name}</span>
@@ -257,7 +258,7 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
         <div className="bg-gray-900 rounded-2xl p-6 border border-gray-800">
           <h3 className="text-xl font-serif font-bold text-white mb-4">Customer Reviews</h3>
           <div className="space-y-4">
-            {dish.customerReviews.map(review => (
+            {dish.customerReviews.map((review: any) => (
               <div key={review.id} className="border-b border-gray-800 pb-4 last:border-0 last:pb-0">
                 <div className="flex justify-between items-start mb-2">
                   <span className="font-bold text-gray-200">{review.user}</span>
@@ -280,15 +281,15 @@ export default function DishDetailsPage({ params }: { params: Promise<{ id: stri
           <div className="flex items-center gap-4 bg-gray-900 border border-gray-800 rounded-full px-4 py-2">
             <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="text-gray-400 hover:text-white"><Minus className="w-5 h-5" /></button>
             <span className="font-bold text-lg w-6 text-center text-white">{quantity}</span>
-            <button onClick={() => setQuantity(dish.stock ? Math.min(dish.stock, quantity + 1) : quantity + 1)} className="text-amber-500 hover:text-amber-400"><Plus className="w-5 h-5" /></button>
+            <button onClick={() => setQuantity(displayStock !== undefined ? Math.min(displayStock, quantity + 1) : quantity + 1)} className="text-amber-500 hover:text-amber-400"><Plus className="w-5 h-5" /></button>
           </div>
-          
-          <button 
+
+          <button
             onClick={handleAddToCart}
-            disabled={isAdding || !dish.isAvailable}
-            className={`flex-1 ${!dish.isAvailable ? 'bg-gray-800 text-gray-500 cursor-not-allowed' : 'bg-amber-600 hover:bg-amber-500 text-gray-950'} rounded-full py-3.5 font-bold text-lg transition-colors flex items-center justify-between px-6`}
+            disabled={isAdding || !isAvailable || quantity > (displayStock ?? Infinity) || quantity === 0}
+            className={`flex-1 ${!isAvailable || quantity === 0 ? 'bg-gray-800 text-gray-500 cursor-not-allowed' : 'bg-amber-600 hover:bg-amber-500 text-gray-950'} rounded-full py-3.5 font-bold text-lg transition-colors flex items-center justify-between px-6`}
           >
-            <span>{!dish.isAvailable ? "Sold Out" : isAdding ? "Adding..." : "Add to Cart"}</span>
+            <span>{!isAvailable ? "Sold Out" : isAdding ? "Adding..." : "Add to Cart"}</span>
             <span>₹{finalPrice}</span>
           </button>
         </div>

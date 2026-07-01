@@ -84,3 +84,28 @@ class ModifierOption(models.Model):
 
     def __str__(self):
         return f"{self.name} (+{self.price}) - {self.group.name}"
+
+
+class RecipeMapping(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    menu_item = models.ForeignKey(
+        MenuItem, 
+        on_delete=models.CASCADE, 
+        related_name='recipe_mappings'
+    )
+    inventory_item = models.ForeignKey(
+        'inventory.Inventory', 
+        on_delete=models.CASCADE, 
+        related_name='used_in_recipes'
+    )
+    quantity_required = models.FloatField(help_text="Quantity of inventory item required per serving")
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('menu_item', 'inventory_item')
+        ordering = ['menu_item__name', 'inventory_item__item_name']
+
+    def __str__(self):
+        return f"{self.menu_item.name} uses {self.quantity_required} of {self.inventory_item.item_name}"

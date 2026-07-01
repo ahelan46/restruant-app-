@@ -11,17 +11,18 @@ interface Category {
   description: string;
   is_active: boolean;
   item_count: number;
+  image?: string;
 }
 
 const MOCK_CATEGORIES: Category[] = [
-  { id: "1", name: "Biryani", description: "Authentic dum biryanis with rich spices", is_active: true, item_count: 5 },
-  { id: "2", name: "South Indian", description: "Traditional breakfast and meals", is_active: true, item_count: 5 },
-  { id: "3", name: "Pizza", description: "Wood-fired and classic crust pizzas", is_active: true, item_count: 5 },
-  { id: "4", name: "Burgers", description: "Juicy patties and fresh buns", is_active: true, item_count: 5 },
-  { id: "5", name: "Beverages", description: "Refreshing cold and hot drinks", is_active: true, item_count: 5 },
-  { id: "6", name: "Desserts", description: "Sweet treats to end the meal", is_active: true, item_count: 5 },
-  { id: "7", name: "Starters", description: "Appetizers to begin the feast", is_active: true, item_count: 5 },
-  { id: "8", name: "Main Course", description: "Hearty and fulfilling curries & breads", is_active: true, item_count: 5 },
+  { id: "1", name: "Biryani", description: "Authentic dum biryanis with rich spices", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=150&auto=format&fit=crop" },
+  { id: "2", name: "South Indian", description: "Traditional breakfast and meals", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1610192244261-3f33de3f55e4?q=80&w=150&auto=format&fit=crop" },
+  { id: "3", name: "Pizza", description: "Wood-fired and classic crust pizzas", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=150&auto=format&fit=crop" },
+  { id: "4", name: "Burgers", description: "Juicy patties and fresh buns", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=150&auto=format&fit=crop" },
+  { id: "5", name: "Beverages", description: "Refreshing cold and hot drinks", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?q=80&w=150&auto=format&fit=crop" },
+  { id: "6", name: "Desserts", description: "Sweet treats to end the meal", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1551024601-bec78aea704b?q=80&w=150&auto=format&fit=crop" },
+  { id: "7", name: "Starters", description: "Appetizers to begin the feast", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?q=80&w=150&auto=format&fit=crop" },
+  { id: "8", name: "Main Course", description: "Hearty and fulfilling curries & breads", is_active: true, item_count: 5, image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=150&auto=format&fit=crop" },
 ];
 
 export default function CategoriesPage() {
@@ -35,9 +36,49 @@ export default function CategoriesPage() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    is_active: true
+    is_active: true,
+    image: ""
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+        setFormData({ ...formData, image: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files?.[0];
+    if (file && (file.type === "image/png" || file.type === "image/jpeg")) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+        setFormData({ ...formData, image: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   useEffect(() => {
     fetchCategories();
@@ -68,11 +109,14 @@ export default function CategoriesPage() {
       setFormData({
         name: cat.name,
         description: cat.description,
-        is_active: cat.is_active
+        is_active: cat.is_active,
+        image: cat.image || ""
       });
+      setImagePreview(cat.image || null);
     } else {
       setEditingCategory(null);
-      setFormData({ name: "", description: "", is_active: true });
+      setFormData({ name: "", description: "", is_active: true, image: "" });
+      setImagePreview(null);
     }
     setIsModalOpen(true);
   };
@@ -80,6 +124,7 @@ export default function CategoriesPage() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingCategory(null);
+    setImagePreview(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -239,6 +284,30 @@ export default function CategoriesPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-5">
+              <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                <label
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all cursor-pointer group w-full relative overflow-hidden min-h-[140px] ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 text-gray-500 hover:bg-blue-50 hover:border-blue-400'}`}
+                >
+                  <input type="file" accept="image/png, image/jpeg" onChange={handleImageChange} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                  {imagePreview ? (
+                    <img src={imagePreview} alt="Preview" className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 transition-all duration-300 shadow-sm ${isDragging ? 'bg-blue-200 scale-110' : 'bg-blue-100/50 group-hover:scale-110 group-hover:bg-blue-100'}`}>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-600"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                      </div>
+                      <p className="font-bold text-gray-700 text-sm">
+                        {isDragging ? 'Drop Image Here' : 'Upload Category Photo'}
+                      </p>
+                      <p className="text-xs font-medium text-gray-400 mt-1">PNG, JPG</p>
+                    </>
+                  )}
+                </label>
+              </div>
+
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1.5">Category Name *</label>
                 <input

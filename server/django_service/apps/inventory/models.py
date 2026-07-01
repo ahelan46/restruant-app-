@@ -4,9 +4,13 @@ from django.db import models
 class Supplier(models.Model):
 
     supplier_name = models.CharField(max_length=100)
+    contact_person = models.CharField(max_length=100, blank=True, null=True)
     phone = models.CharField(max_length=15)
     email = models.EmailField()
     address = models.TextField()
+    category = models.CharField(max_length=50, blank=True, null=True)
+    gst_number = models.CharField(max_length=50, blank=True, null=True)
+    items_supplied = models.TextField(blank=True, null=True)
 
     def __str__(self):
         return self.supplier_name
@@ -148,3 +152,58 @@ class StockMovement(models.Model):
 
     def __str__(self):
         return f"{self.inventory_item.item_name} - {self.movement_type}"
+
+
+class StockRequest(models.Model):
+
+    REQUEST_TYPES = (
+        ('WASTAGE', 'WASTAGE'),
+        ('REFILL', 'REFILL'),
+    )
+
+    STATUS_CHOICES = (
+        ('PENDING', 'PENDING'),
+        ('APPROVED', 'APPROVED'),
+        ('REJECTED', 'REJECTED'),
+    )
+
+    inventory_item = models.ForeignKey(
+        Inventory,
+        on_delete=models.CASCADE
+    )
+
+    quantity = models.FloatField()
+
+    request_type = models.CharField(
+        max_length=20,
+        choices=REQUEST_TYPES
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='PENDING'
+    )
+
+    requested_by = models.ForeignKey(
+        'authentication.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+
+    notes = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return f"{self.inventory_item.item_name} - {self.request_type} - {self.status}"

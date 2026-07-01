@@ -77,6 +77,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </button>
           {openAccordion === "pos" && (
             <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/pos" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dashboard Overview</Link>
               <Link href="/restaurant-admin/pos/billing" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Billing</Link>
               <Link href="/restaurant-admin/pos/orders" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Orders</Link>
               <Link href="/restaurant-admin/pos/tables" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Tables</Link>
@@ -100,6 +101,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </button>
           {openAccordion === "menu" && (
             <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/menu" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dashboard Overview</Link>
               <Link href="/restaurant-admin/menu/categories" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Categories</Link>
               <Link href="/restaurant-admin/menu/dishes" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dishes</Link>
               <Link href="/restaurant-admin/menu/modifiers" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Modifiers</Link>
@@ -145,7 +147,9 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </button>
           {openAccordion === "inventory" && (
             <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/inventory" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dashboard Overview</Link>
               <Link href="/restaurant-admin/inventory/stock" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Stock</Link>
+              <Link href="/restaurant-admin/inventory/alerts" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Low Stock Alerts</Link>
               <Link href="/restaurant-admin/inventory/vendors" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Vendors</Link>
               <Link href="/restaurant-admin/inventory/purchases" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Purchases</Link>
             </div>
@@ -194,6 +198,30 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           )}
         </div>
 
+        {/* Operations */}
+        <div className="space-y-1">
+          <button
+            onClick={() => toggleAccordion("operations")}
+            className={`w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              openAccordion === "operations" ? "bg-gray-800 text-white" : "hover:bg-gray-800 hover:text-white"
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Activity size={18} />
+              <span>Operations</span>
+            </div>
+            <ChevronDown size={16} className={`transition-transform ${openAccordion === "operations" ? "rotate-180" : ""}`} />
+          </button>
+          {openAccordion === "operations" && (
+            <div className="mt-1 pl-11 space-y-1">
+              <Link href="/restaurant-admin/operations" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Dashboard Overview</Link>
+              <Link href="/restaurant-admin/operations/live-orders" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Live Orders</Link>
+              <Link href="/restaurant-admin/operations/tables" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Tables</Link>
+              <Link href="/restaurant-admin/operations/reservations" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Reservations</Link>
+            </div>
+          )}
+        </div>
+
         {/* Reports */}
         <div className="space-y-1">
           <button
@@ -210,9 +238,10 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </button>
           {openAccordion === "reports" && (
             <div className="mt-1 pl-11 space-y-1">
-              <Link href="/restaurant-admin/reports/sales" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Sales</Link>
-              <Link href="/restaurant-admin/reports/inventory" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Inventory</Link>
-              <Link href="/restaurant-admin/reports/customers" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Customers</Link>
+              <Link href="/restaurant-admin/reports/sales" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Sales Reports</Link>
+              <Link href="/restaurant-admin/reports/inventory" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Inventory Reports</Link>
+              <Link href="/restaurant-admin/reports/employees" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Employee Reports</Link>
+              <Link href="/restaurant-admin/reports/customers" className="block px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg">Customer Reports</Link>
             </div>
           )}
         </div>
@@ -254,10 +283,10 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       <div className="p-4 border-t border-gray-800 bg-gray-950">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">
-            M
+            A
           </div>
           <div>
-            <p className="text-sm font-bold text-white">Manager</p>
+            <p className="text-sm font-bold text-white">Admin</p>
             <p className="text-xs text-gray-500">Main Branch</p>
           </div>
         </div>

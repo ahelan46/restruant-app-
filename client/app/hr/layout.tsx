@@ -7,7 +7,7 @@ import { authService } from '@/app/lib/authService';
 import { 
   Home, UtensilsCrossed, Users, Package, ChefHat, 
   UserCircle, IndianRupee, BarChart3, Bell, Settings,
-  ChevronDown, LogOut, Flame
+  ChevronDown, LogOut, Flame, Rocket
 } from "lucide-react";
 
 export default function HRLayout({ children }: { children: React.ReactNode }) {
@@ -66,10 +66,11 @@ export default function HRLayout({ children }: { children: React.ReactNode }) {
       name: "Inventory",
       icon: Package,
       subItems: [
-        { name: "Stock Overview", href: "/hr/inventory#stock" },
-        { name: "Low Stock Alerts", href: "/hr/inventory#alerts" },
-        { name: "Vendors", href: "/hr/inventory#vendors" },
-        { name: "Purchases", href: "/hr/inventory#purchases" }
+        { name: "Dashboard Overview", href: "/hr/inventory" },
+        { name: "Stock Overview", href: "/hr/inventory/stock" },
+        { name: "Low Stock Alerts", href: "/hr/inventory/alerts" },
+        { name: "Vendors", href: "/hr/inventory/vendors" },
+        { name: "Purchases", href: "/hr/inventory/purchases" }
       ]
     },
     {
@@ -126,6 +127,13 @@ export default function HRLayout({ children }: { children: React.ReactNode }) {
       name: "Settings",
       icon: Settings,
       href: "/hr/settings",
+      isStatic: true
+    },
+    {
+      id: "onboarding",
+      name: "Onboarding Setup",
+      icon: Rocket,
+      href: "/hr/onboarding",
       isStatic: true
     }
   ];

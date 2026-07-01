@@ -1,70 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import DishCard, { Dish } from "../../components/customer/DishCard";
+import { httpClient } from "../../lib/authService";
 
 export default function MenuPage() {
   const [activeFilter, setActiveFilter] = useState("All");
+  const [dishes, setDishes] = useState<Dish[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const filters = ["All", "Veg", "Non-Veg", "Spicy", "Popular", "Under ₹300"];
 
-  const dishes: Dish[] = [
-    {
-      id: "m1",
-      name: "Chicken Biryani",
-      price: 220,
-      rating: 4.8,
-      isVeg: false,
-      description: "Authentic Hyderabadi style biryani prepared with premium basmati rice.",
-      image: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?q=80&w=300&auto=format&fit=crop"
-    },
-    {
-      id: "m2",
-      name: "Paneer Butter Masala",
-      price: 180,
-      rating: 4.7,
-      isVeg: true,
-      description: "Rich and creamy curry made with paneer, spices, onions, tomatoes, and butter.",
-      image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc0?q=80&w=300&auto=format&fit=crop"
-    },
-    {
-      id: "m3",
-      name: "Mutton Sukka",
-      price: 290,
-      rating: 4.9,
-      isVeg: false,
-      description: "Dry roasted mutton with aromatic spices and coconut.",
-      image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?q=80&w=300&auto=format&fit=crop"
-    },
-    {
-      id: "m4",
-      name: "Veg Fried Rice",
-      price: 150,
-      rating: 4.5,
-      isVeg: true,
-      description: "Classic wok-tossed rice with seasonal vegetables.",
-      image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?q=80&w=300&auto=format&fit=crop"
-    },
-    {
-      id: "m5",
-      name: "Chilli Chicken",
-      price: 210,
-      rating: 4.6,
-      isVeg: false,
-      description: "Spicy, crispy chicken tossed in a fiery sauce.",
-      image: "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?q=80&w=300&auto=format&fit=crop"
-    },
-    {
-      id: "m6",
-      name: "Tandoori Roti",
-      price: 25,
-      rating: 4.2,
-      isVeg: true,
-      description: "Traditional Indian flatbread baked in a tandoor.",
-      image: "https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?q=80&w=300&auto=format&fit=crop"
-    }
-  ];
+  useEffect(() => {
+    const fetchMenu = async () => {
+      try {
+        setIsLoading(true);
+        const res = await httpClient.get("/api/menu/items/");
+        
+        const mapped = res.data.map((d: any) => ({
+          id: String(d.id),
+          name: d.name,
+          price: parseFloat(d.base_price),
+          rating: 4.5 + (Math.random() * 0.5), // Mock rating since DB doesn't have it
+          isVeg: d.is_veg,
+          isAvailable: d.is_active,
+          description: d.description || `Delicious ${d.name} prepared with premium ingredients.`,
+          image: d.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=300&auto=format&fit=crop"
+        }));
+        
+        setDishes(mapped);
+      } catch (error) {
+        console.error("Failed to fetch menu:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMenu();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-200 pb-24">
@@ -109,11 +83,19 @@ export default function MenuPage() {
       {/* Menu Grid */}
       <div className="w-full px-4 md:px-8 py-8">
         <h2 className="text-2xl font-serif font-bold text-white mb-6">Our Full Menu</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {dishes.map((dish) => (
-            <DishCard key={dish.id} dish={dish} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-32 bg-gray-800 rounded-xl animate-pulse" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {dishes.map((dish) => (
+              <DishCard key={dish.id} dish={dish} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -11,8 +11,9 @@ from django.contrib.auth.password_validation import validate_password
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from datetime import timedelta
 
-from auth_service.exceptions import InvalidCredentials, InvalidOTP, OAuthError, OTPExpired, TokenExpired, UserNotFound
+from auth_service.exceptions import InvalidCredentials, InvalidOTP, OAuthError, OTPExpired, TokenExpired, UserNotFound, AccountLocked
 
 from ..models import Restaurant, UserSession
 from ..permissions import ROLE_PERMISSIONS
@@ -272,11 +273,36 @@ class AuthService:
 
     @staticmethod
     def _authenticate_user(user, password):
-        """Validate credentials for an existing user."""
+        """Validate credentials for an existing user and enforce lockout policy."""
 
-        if user is None or not user.check_password(password) or not user.is_active:
+        if user is None:
             raise InvalidCredentials()
+
+        if user.locked_until and user.locked_until > timezone.now():
+            raise AccountLocked(f"Account is locked until {user.locked_until.strftime('%Y-%m-%d %H:%M:%S')}")
+
+        if not user.check_password(password) or not user.is_active:
+            user.failed_login_attempts += 1
+            if user.failed_login_attempts >= 5:
+                user.locked_until = timezone.now() + timedelta(minutes=15)
+            user.save(update_fields=['failed_login_attempts', 'locked_until'])
+            raise InvalidCredentials()
+
+        # Reset failures on success
+        if user.failed_login_attempts > 0 or user.locked_until:
+            user.failed_login_attempts = 0
+            user.locked_until = None
+            user.save(update_fields=['failed_login_attempts', 'locked_until'])
+
         return user
+
+    @staticmethod
+    def _check_employee_restrictions(user, ip_address):
+        """Check if the employee is logging in from an allowed network or during an active shift."""
+        if user.is_staff or user.role in ['CASHIER', 'WAITER']:
+            # Placeholder for future shift/IP restrictions
+            pass
+        return True
 
     @staticmethod
     @transaction.atomic
@@ -284,6 +310,15 @@ class AuthService:
         """Authenticate using email and create a device session."""
 
         user = AuthService._authenticate_user(AuthService._get_user_by_email(email), password)
+        AuthService._check_employee_restrictions(user, ip_address)
+
+        if getattr(user, 'mfa_enabled', False):
+            mfa_token = secrets.token_urlsafe(32)
+            otp = generate_otp()
+            store_otp(f"mfa:{user.id}:{mfa_token}", otp, prefix="mfa")
+            print(f"MFA OTP for {user.email}: {otp}")
+            return user, {"requires_mfa": True, "mfa_token": mfa_token, "user_id": user.id}, None
+
         AuthService.create_session(user, device_id, device_type, ip_address)
         access_token, refresh_token = AuthService.issue_tokens(user, device_id=device_id)
         return user, access_token, refresh_token
@@ -294,6 +329,32 @@ class AuthService:
         """Authenticate using mobile and create a device session."""
 
         user = AuthService._authenticate_user(AuthService._get_user_by_mobile(mobile), password)
+        AuthService._check_employee_restrictions(user, ip_address)
+
+        if getattr(user, 'mfa_enabled', False):
+            mfa_token = secrets.token_urlsafe(32)
+            otp = generate_otp()
+            store_otp(f"mfa:{user.id}:{mfa_token}", otp, prefix="mfa")
+            print(f"MFA OTP for {user.mobile}: {otp}")
+            return user, {"requires_mfa": True, "mfa_token": mfa_token, "user_id": user.id}, None
+
+        AuthService.create_session(user, device_id, device_type, ip_address)
+        access_token, refresh_token = AuthService.issue_tokens(user, device_id=device_id)
+        return user, access_token, refresh_token
+
+    @staticmethod
+    @transaction.atomic
+    def verify_mfa(user_id, mfa_token, otp, device_id, device_type, ip_address):
+        """Verify MFA OTP and return final JWTs."""
+        cache_key = f"mfa:{user_id}:{mfa_token}"
+        stored_otp = fetch_otp(cache_key, prefix="mfa")
+        if stored_otp is None:
+            raise OTPExpired()
+        if stored_otp != otp:
+            raise InvalidOTP()
+
+        delete_otp(cache_key, prefix="mfa")
+        user = User.objects.get(id=user_id)
         AuthService.create_session(user, device_id, device_type, ip_address)
         access_token, refresh_token = AuthService.issue_tokens(user, device_id=device_id)
         return user, access_token, refresh_token
@@ -351,17 +412,18 @@ class AuthService:
 
     @staticmethod
     @transaction.atomic
-    def logout(user, refresh_token):
+    def logout(user, refresh_token=None):
         """Deactivate the current session and blacklist the refresh token."""
+        
+        # Invalidate all active sessions for security 
+        UserSession.objects.filter(user=user, is_active=True).update(is_active=False)
 
-        try:
-            token = CustomRefreshToken(refresh_token)
-        except Exception as exc:
-            raise TokenExpired() from exc
-
-        device_id = token.get("device_id")
-        UserSession.objects.filter(user=user, device_id=device_id, is_active=True).update(is_active=False)
-        token.blacklist()
+        if refresh_token:
+            try:
+                token = CustomRefreshToken(refresh_token)
+                token.blacklist()
+            except Exception:
+                pass
 
     @staticmethod
     def request_password_reset(identifier):
@@ -396,8 +458,13 @@ class AuthService:
 
         validate_password(new_password, user=user)
         user.set_password(new_password)
-        user.save(update_fields=["password", "updated_at"])
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.save(update_fields=["password", "updated_at", "failed_login_attempts", "locked_until"])
         delete_otp(mobile, prefix="reset")
+        
+        # Invalidate all existing sessions since password was reset
+        AuthService.logout(user)
         return user
 
     @staticmethod

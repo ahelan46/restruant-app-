@@ -63,4 +63,14 @@ urlpatterns = [
         'low-stock/',
         low_stock_items
     ),
+
+    # STOCK REQUESTS
+    path(
+        'stock-requests/',
+        StockRequestListCreateView.as_view()
+    ),
+    path(
+        'stock-requests/<int:pk>/process/',
+        StockRequestProcessView.as_view()
+    ),
 ]
